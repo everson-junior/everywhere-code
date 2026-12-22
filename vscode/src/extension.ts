@@ -90,7 +90,7 @@ async function offerReloadAfterInstall(context: vscode.ExtensionContext): Promis
   // Persist before showing the action so a reload cannot cause a notification loop.
   await context.globalState.update(RELOAD_PROMPTED_VERSION_KEY, currentVersion)
   const action = await vscode.window.showInformationMessage(
-    'EveryWhere Code foi instalado ou atualizado. Recarregue a janela para concluir o carregamento da extensão.',
+    'Connect EveryWhere foi instalado ou atualizado. Recarregue a janela para concluir o carregamento da extensão.',
     'Reload Window',
   )
   if (action === 'Reload Window') {
