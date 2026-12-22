@@ -14,7 +14,7 @@
     <artifactId>com.deepseek.everywhere</artifactId>
     <version>1.0.1-SNAPSHOT</version>
     <packaging>eclipse-feature</packaging>
-    <name>EveryWhere Code Eclipse Feature</name>
+    <name>Connect EveryWhere Eclipse Feature</name>
 
     <build>
         <plugins>

@@ -6,3 +6,9 @@ tsconfig.json
 scripts/**
 tests/**
 *.vsix
+assets/icon/icon.jpg
+media/icon.jpg
+media/icon.png
+media/cone_vs_code_colorido.svg
+media/cone_vs_code_monocrom.svg
+media/deepseek.svg

@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.deepseek.everywhere"
-version = project.findProperty("pluginVersion") as String? ?: "0.1.0"
+version = project.findProperty("pluginVersion") as String? ?: "0.1.1"
 
 repositories {
     mavenCentral()
@@ -24,7 +24,7 @@ intellij {
 tasks {
     patchPluginXml {
         sinceBuild.set("241")
-        untilBuild.set("243.*")
+        untilBuild.set(provider { null })
         changeNotes.set("""
             Initial release of Everywhere for IntelliJ IDEA 2024.1+ (Build IC-241.17011.79):
             <ul>

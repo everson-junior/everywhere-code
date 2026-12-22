@@ -1,193 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="143 160 595 595" width="24" height="24">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 64 384 384" width="512" height="512">
   <defs>
-    <!-- Engrenagem Pequena Reutilizável -->
-    <g id="gear-small">
-      <circle cx="0" cy="0" r="24" fill="none" stroke="currentColor" stroke-width="14" />
-      <g fill="currentColor">
-        <rect x="-7" y="-38" width="14" height="16" rx="3" />
-        <rect x="-7" y="22" width="14" height="16" rx="3" />
-        <rect x="-38" y="-7" width="16" height="14" rx="3" />
-        <rect x="22" y="-7" width="16" height="14" rx="3" />
-        <rect x="-7" y="-38" width="14" height="16" rx="3" transform="rotate(45)" />
-        <rect x="-7" y="22" width="14" height="16" rx="3" transform="rotate(45)" />
-        <rect x="-38" y="-7" width="16" height="14" rx="3" transform="rotate(45)" />
-        <rect x="22" y="-7" width="16" height="14" rx="3" transform="rotate(45)" />
-      </g>
-    </g>
-
-    <!-- Máscara para vazar os detalhes internos da metade esquerda do coração -->
-    <mask id="heart-left-cutout">
-      <rect width="800" height="800" fill="white" />
-      
-      <!-- Recorte da Engrenagem Grande Interna -->
-      <g transform="translate(256, 312)">
-        <circle cx="0" cy="0" r="44" fill="none" stroke="black" stroke-width="20" />
-        <circle cx="0" cy="0" r="16" fill="black" />
-        <g fill="black">
-          <rect x="-11" y="-68" width="22" height="24" rx="4" />
-          <rect x="-11" y="44" width="22" height="24" rx="4" />
-          <rect x="-68" y="-11" width="24" height="22" rx="4" />
-          <rect x="44" y="-11" width="24" height="22" rx="4" />
-          <rect x="-11" y="-68" width="22" height="24" rx="4" transform="rotate(45)" />
-          <rect x="-11" y="44" width="22" height="24" rx="4" transform="rotate(45)" />
-          <rect x="-68" y="-11" width="24" height="22" rx="4" transform="rotate(45)" />
-          <rect x="44" y="-11" width="24" height="22" rx="4" transform="rotate(45)" />
-        </g>
-      </g>
-
-      <!-- Recorte da Engrenagem Pequena Interna -->
-      <g transform="translate(264, 458) scale(0.85)">
-        <circle cx="0" cy="0" r="24" fill="none" stroke="black" stroke-width="14" />
-        <g fill="black">
-          <rect x="-7" y="-38" width="14" height="16" rx="3" />
-          <rect x="-7" y="22" width="14" height="16" rx="3" />
-          <rect x="-38" y="-7" width="16" height="14" rx="3" />
-          <rect x="22" y="-7" width="16" height="14" rx="3" />
-          <rect x="-7" y="-38" width="14" height="16" rx="3" transform="rotate(45)" />
-          <rect x="-7" y="22" width="14" height="16" rx="3" transform="rotate(45)" />
-          <rect x="-38" y="-7" width="16" height="14" rx="3" transform="rotate(45)" />
-          <rect x="22" y="-7" width="16" height="14" rx="3" transform="rotate(45)" />
-        </g>
-      </g>
-
-      <!-- Recorte das Trilhas Internas Esquerda -->
-      <polyline points="165,408 212,408" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" />
-      <circle cx="228" cy="408" r="13" fill="none" stroke="black" stroke-width="12" />
-      <polyline points="242,408 282,408 298,395 322,395" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-
-      <polyline points="330,212 330,248" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" />
-      <circle cx="330" cy="262" r="12" fill="none" stroke="black" stroke-width="12" />
-      <polyline points="342,265 365,288 365,328" fill="none" stroke="black" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-
-      <!-- Recorte da Engrenagem Central sobre a metade esquerda -->
-      <circle cx="398" cy="395" r="88" fill="black" />
+    <mask id="networkCutout">
+      <rect width="512" height="512" fill="#FFFFFF" />
+      <circle cx="256" cy="104" r="17" fill="#000000" />
+      <circle cx="104" cy="256" r="17" fill="#000000" />
+      <circle cx="256" cy="408" r="17" fill="#000000" />
+      <circle cx="408" cy="256" r="17" fill="#000000" />
+      <path d="M 169.3 323.7 A 110 110 0 1 1 207.8 354.9 L 145 376 Z" fill="#000000" stroke="#000000" stroke-width="20" stroke-linejoin="round" />
     </mask>
-
-    <!-- Máscara para vazar os 3 pontos do balão de conversação -->
-    <mask id="chat-cutout">
-      <rect width="800" height="800" fill="white" />
-      <circle cx="558" cy="576" r="18" fill="black" />
-      <circle cx="608" cy="576" r="18" fill="black" />
-      <circle cx="658" cy="576" r="18" fill="black" />
+    <mask id="symbolCutout">
+      <rect width="512" height="512" fill="#FFFFFF" />
+      <path d="M 210 222 L 176 256 L 210 290" fill="none" stroke="#000000" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" />
+      <path d="M 230 212 H 282 V 230 H 250 V 247 H 277 V 265 H 250 V 282 H 282 V 300 H 230 Z" fill="#000000" />
+      <path d="M 302 222 L 336 256 L 302 290" fill="none" stroke="#000000" stroke-width="20" stroke-linecap="butt" stroke-linejoin="round" />
     </mask>
   </defs>
-
-  <!-- ==================== ÓRBITAS ATÓMICAS DE FUNDO ==================== -->
-  <path d="M 155 225 C 40 190, 20 320, 140 440" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" />
-  <path d="M 130 315 C 15 375, 15 445, 185 505" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" />
-  <circle cx="28" cy="408" r="22" fill="currentColor" />
-
-  <path d="M 650 230 C 755 200, 775 310, 685 415" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" />
-  <path d="M 675 310 C 785 375, 785 435, 710 470" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" />
-  <circle cx="766" cy="408" r="22" fill="currentColor" />
-
-  <!-- Pontos Orbitais -->
-  <circle cx="105" cy="285" r="11" fill="currentColor" />
-  <circle cx="62" cy="485" r="11" fill="currentColor" />
-  <circle cx="155" cy="542" r="12" fill="currentColor" />
-  <circle cx="695" cy="425" r="12" fill="currentColor" />
-
-  <!-- ==================== VASOS SUPERIORES ==================== -->
-  <line x1="398" y1="38" x2="398" y2="95" stroke="currentColor" stroke-width="16" stroke-linecap="round" />
-  <circle cx="398" cy="30" r="19" fill="currentColor" />
-
-  <!-- Vaso Esquerdo -->
-  <path d="M 335 182 C 325 140, 290 125, 240 112 C 232 109, 232 95, 242 88 L 258 76 C 266 72, 295 88, 312 108 C 308 82, 298 62, 295 52 C 292 44, 305 38, 318 38 L 336 42 C 348 75, 362 125, 352 178 Z" fill="currentColor" />
-
-  <!-- Artéria Aorta Direita -->
-  <path d="M 368 205 C 370 135, 412 88, 452 75 L 470 36 C 475 28, 492 34, 496 44 L 488 78 C 508 82, 532 92, 542 104 C 546 112, 535 128, 524 132 C 485 112, 420 130, 402 225 Z" fill="currentColor" />
-
-  <!-- ==================== PINOS INFERIORES DE CIRCUITO ==================== -->
-  <line x1="398" y1="685" x2="398" y2="762" stroke="currentColor" stroke-width="18" stroke-linecap="round" />
-  <circle cx="398" cy="768" r="21" fill="currentColor" />
-
-  <polyline points="354,650 354,680 315,718" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="308" cy="725" r="20" fill="currentColor" />
-
-  <polyline points="444,650 444,680 483,718" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="490" cy="725" r="20" fill="currentColor" />
-
-  <!-- ==================== METADE ESQUERDA DO CORAÇÃO (PREENCHIDA E VAZADA) ==================== -->
-  <path d="M 398 265 
-           C 365 190, 265 170, 200 225 
-           C 130 285, 135 395, 255 528 
-           L 345 452 
-           L 398 395 Z" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" mask="url(#heart-left-cutout)" />
-
-  <!-- ==================== LADO DIREITO E INFERIOR DO CORAÇÃO (CIRCUITOS) ==================== -->
-  <path d="M 398 265 C 430 195, 520 175, 588 210" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" />
-
-  <path d="M 628 245 C 685 335, 650 455, 535 562 L 398 662 L 292 568" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
-
-  <!-- Trilhas Verticais na Ponta Inferior -->
-  <line x1="398" y1="470" x2="398" y2="652" stroke="currentColor" stroke-width="15" stroke-linecap="round" />
-  
-  <line x1="360" y1="475" x2="360" y2="520" stroke="currentColor" stroke-width="13" stroke-linecap="round" />
-  <circle cx="360" cy="534" r="12" fill="none" stroke="currentColor" stroke-width="10" />
-  <line x1="360" y1="548" x2="360" y2="625" stroke="currentColor" stroke-width="13" stroke-linecap="round" />
-  
-  <polyline points="315,530 315,585" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" />
-
-  <line x1="434" y1="475" x2="434" y2="520" stroke="currentColor" stroke-width="13" stroke-linecap="round" />
-  <circle cx="434" cy="534" r="12" fill="none" stroke="currentColor" stroke-width="10" />
-  <line x1="434" y1="548" x2="434" y2="625" stroke="currentColor" stroke-width="13" stroke-linecap="round" />
-  
-  <polyline points="472,600 472,532 490,515" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
-
-  <!-- Trilhas Superiores e Laterais Direitas -->
-  <polyline points="455,212 455,268 428,302" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-  <polyline points="494,200 494,250" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" />
-  <circle cx="494" cy="264" r="13" fill="none" stroke="currentColor" stroke-width="10" />
-  <polyline points="484,274 452,315" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" />
-
-  <circle cx="546" cy="242" r="16" fill="currentColor" />
-
-  <!-- Trilhas Horizontais Direitas -->
-  <polyline points="485,382 555,382 588,350" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="598" cy="340" r="12" fill="none" stroke="currentColor" stroke-width="10" />
-
-  <polyline points="485,416 595,416" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" />
-  <circle cx="610" cy="416" r="13" fill="none" stroke="currentColor" stroke-width="10" />
-
-  <!-- Engrenagem Direita Inferior -->
-  <g transform="translate(508, 476) scale(1.08)">
-    <use href="#gear-small" />
+  <g mask="url(#networkCutout)" fill="none" stroke="currentColor" stroke-linecap="round">
+    <circle cx="256" cy="256" r="152" stroke-width="10" />
+    <ellipse cx="256" cy="256" rx="74" ry="152" stroke-width="8" />
+    <ellipse cx="256" cy="256" rx="152" ry="74" stroke-width="8" />
   </g>
-
-  <!-- ==================== ENGRENAGEM CENTRAL E FEIXE DIAGONAL ==================== -->
-  <g transform="translate(398, 395)">
-    <g fill="currentColor">
-      <rect x="-15" y="-84" width="30" height="28" rx="5" />
-      <rect x="-15" y="56" width="30" height="28" rx="5" />
-      <rect x="-84" y="-15" width="28" height="30" rx="5" />
-      <rect x="56" y="-15" width="28" height="30" rx="5" />
-      <rect x="-15" y="-84" width="30" height="28" rx="5" transform="rotate(45)" />
-      <rect x="-15" y="56" width="30" height="28" rx="5" transform="rotate(45)" />
-      <rect x="-84" y="-15" width="28" height="30" rx="5" transform="rotate(45)" />
-      <rect x="56" y="-15" width="28" height="30" rx="5" transform="rotate(45)" />
-    </g>
-    <circle cx="0" cy="0" r="62" fill="none" stroke="currentColor" stroke-width="24" />
-    <circle cx="0" cy="0" r="30" fill="none" stroke="currentColor" stroke-width="12" />
+  <g fill="none" stroke="currentColor" stroke-width="10">
+    <circle cx="256" cy="104" r="15" />
+    <circle cx="104" cy="256" r="15" />
+    <circle cx="256" cy="408" r="15" />
+    <circle cx="408" cy="256" r="15" />
   </g>
-
-  <!-- Arco Dinâmico Esquerdo Inferior -->
-  <path d="M 88 492 C 35 612, 165 662, 348 475" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" />
-
-  <!-- Feixe Diagonal Central -> Topo Direito -->
-  <polyline points="412,395 438,395 645,188 672,182 695,140" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="702" cy="126" r="20" fill="currentColor" />
-
-  <path d="M 542 168 C 588 135, 628 122, 665 118" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" />
-
-  <!-- ==================== BALÃO DE CONVERSAÇÃO (INFERIOR DIREITO) ==================== -->
-  <path d="M 625 468 
-           L 668 468 
-           C 708 468, 730 495, 730 538 
-           L 730 605 
-           C 730 638, 708 658, 682 664 
-           L 682 726 
-           L 605 668 
-           L 535 668 
-           C 505 668, 482 648, 474 625 
-           Z" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" mask="url(#chat-cutout)" />
+  <path d="M 169.3 323.7 A 110 110 0 1 1 207.8 354.9 L 145 376 Z" fill="currentColor" mask="url(#symbolCutout)" />
 </svg>

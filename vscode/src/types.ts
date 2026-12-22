@@ -1,5 +1,5 @@
 /**
- * Status of the EveryWhere Harness runtime process.
+ * Status of the Connect EveryWhere runtime process.
  */
 export type HarnessStatus =
   | 'stopped'
@@ -10,7 +10,7 @@ export type HarnessStatus =
   | 'installing'
 
 /**
- * Information about the currently running EveryWhere Harness instance.
+ * Information about the currently running Connect EveryWhere instance.
  */
 export interface HarnessInfo {
   status: HarnessStatus

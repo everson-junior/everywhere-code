@@ -1,6 +1,6 @@
 package EverywhereRAD;
 
-{$DESCRIPTION 'EveryWhere Harness for RAD Studio (experimental)'}
+{$DESCRIPTION 'Connect EveryWhere for RAD Studio (experimental)'}
 {$DESIGNONLY}
 {$IMPLICITBUILD OFF}
 

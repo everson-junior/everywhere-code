@@ -1,7 +1,7 @@
 [$RootKey$\InstalledProducts\EverywherePackage]
-@="EveryWhere Code"
+@="Connect EveryWhere"
 "PID"="0.1.0"
-"ProductDetails"="Run official EveryWhere Code autonomous AI agents directly inside Visual Studio 2022."
+"ProductDetails"="Run official Connect EveryWhere autonomous AI agents directly inside Visual Studio 2022."
 
 [$RootKey$\Packages\{a5323a67-932f-45b7-87dc-4db7eb0b1f20}]
 @="EverywherePackage"

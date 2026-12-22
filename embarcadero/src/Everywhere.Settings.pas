@@ -44,7 +44,7 @@ begin
     Result.Executable := Ini.ReadString('runtime', 'executable', '');
     Result.Profile := Ini.ReadString('runtime', 'profile', 'web');
     Result.Port := Ini.ReadInteger('runtime', 'port', 0);
-    Result.AutoStart := Ini.ReadBool('runtime', 'autoStart', False);
+    Result.AutoStart := Ini.ReadBool('runtime', 'autoStart', True);
     // Validate on save/start, so a moved executable never locks users out of settings.
   finally
     Ini.Free;

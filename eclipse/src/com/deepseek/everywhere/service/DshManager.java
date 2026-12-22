@@ -245,15 +245,30 @@ public class DshManager {
     }
 
     public boolean isDshAvailable(String customPath) {
-        if (customPath != null && !customPath.trim().isEmpty() && new File(customPath.trim()).isFile()) {
-            return true;
+        return verifyVersion(findDshExecutable(customPath));
+    }
+
+    private boolean verifyVersion(String executable) {
+        boolean batch = File.separatorChar == '\\' && executable.matches("(?i).*\\.(cmd|bat)");
+        ProcessBuilder builder = batch
+                ? new ProcessBuilder("cmd.exe", "/d", "/s", "/c", buildWindowsCommand(executable, List.of("--version")))
+                : new ProcessBuilder(executable, "--version");
+        try {
+            Process probe = builder.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            try {
+                return probe.waitFor(10, TimeUnit.SECONDS) && probe.exitValue() == 0;
+            } finally {
+                if (probe.isAlive()) {
+                    probe.descendants().forEach(ProcessHandle::destroyForcibly);
+                    probe.destroyForcibly();
+                }
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (java.io.IOException ex) {
+            return false;
         }
-
-        String executable = findDshExecutable("");
-        if (new File(executable).isFile()) return true;
-
-        return !(executable.equalsIgnoreCase("ewh") || executable.equalsIgnoreCase("ewh.cmd")
-                || executable.equalsIgnoreCase("dsh") || executable.equalsIgnoreCase("dsh.cmd"));
     }
 
     public void checkAvailability(String customPath, Consumer<Boolean> callback) {
@@ -263,9 +278,9 @@ public class DshManager {
         Thread checker = new Thread(() -> {
             boolean available = isDshAvailable(lastCustomDshPath);
             setStatus(available ? HarnessStatus.STOPPED : HarnessStatus.NOT_INSTALLED, null, null,
-                    available ? null : "EveryWhere Code runtime was not found. Install it to continue.");
+                    available ? null : "Connect EveryWhere runtime was not found. Install it to continue.");
             if (callback != null) callback.accept(available);
-        }, "EveryWhere Code runtime check");
+        }, "Connect EveryWhere runtime check");
         checker.setDaemon(true);
         checker.start();
     }
@@ -314,8 +329,11 @@ public class DshManager {
                 ? new ProcessBuilder("cmd.exe", "/d", "/s", "/c", buildWindowsCommand(npmExecutable, arguments))
                 : new ProcessBuilder(npmExecutable, "install", "-g", packageName);
         EverywhereConsole.log("Executing: " + npmExecutable + " " + String.join(" ", arguments));
-        builder.redirectErrorStream(true);
-        Process process = builder.start();
+        return runInstaller(builder);
+    }
+
+    private int runInstaller(ProcessBuilder builder) throws Exception {
+        Process process = builder.redirectErrorStream(true).start();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) EverywhereConsole.log(line);
@@ -324,25 +342,30 @@ public class DshManager {
     }
 
     public void installHarness() {
+        installHarness(null);
+    }
+
+    public void installHarness(File script) {
         if (!installationInProgress.compareAndSet(false, true)) return;
         setStatus(HarnessStatus.INSTALLING, null, null, null);
 
         Thread installer = new Thread(() -> {
             try {
-                boolean isWindows = System.getProperty("os.name", "").toLowerCase().contains("win");
-                String npmExecutable = findNpmExecutable();
-
-                EverywhereConsole.log("Installing pnpm (required by the Harness plugin installer)...");
-                int pnpmExitCode = runNpmInstall(npmExecutable, isWindows, "pnpm");
-                if (pnpmExitCode != 0) {
-                    EverywhereConsole.log("Warning: pnpm installation exited with code " + pnpmExitCode + ". Continuing...");
+                boolean isWindows = File.separatorChar == '\\';
+                int exitCode;
+                if (script != null) {
+                    exitCode = runInstaller(new ProcessBuilder(isWindows ? "powershell.exe" : "pwsh",
+                            "-NoProfile", "-NonInteractive", "-File", script.getPath()).directory(script.getParentFile()));
+                } else {
+                    String npmExecutable = findNpmExecutable();
+                    if (runNpmInstall(npmExecutable, isWindows, "pnpm") != 0) {
+                        EverywhereConsole.log("Warning: pnpm installation failed. Continuing...");
+                    }
+                    exitCode = runNpmInstall(npmExecutable, isWindows, "@everywhere-harness/ewh");
                 }
-
-                EverywhereConsole.log("Installing @everywhere-harness/ewh with npm...");
-                int exitCode = runNpmInstall(npmExecutable, isWindows, "@everywhere-harness/ewh");
                 boolean available = exitCode == 0 && isDshAvailable(lastCustomDshPath);
                 if (available) {
-                    EverywhereConsole.log("EveryWhere Code installed successfully.");
+                    EverywhereConsole.log("Connect EveryWhere installed successfully.");
                     setStatus(HarnessStatus.STOPPED, null, null, null);
                 } else {
                     String message = "Installation could not be verified. Run `npm install -g @everywhere-harness/ewh` in a terminal.";
@@ -359,7 +382,7 @@ public class DshManager {
             } finally {
                 installationInProgress.set(false);
             }
-        }, "EveryWhere Code installer");
+        }, "Connect EveryWhere installer");
         installer.setDaemon(true);
         installer.start();
     }
@@ -496,11 +519,6 @@ public class DshManager {
             setStatus(HarnessStatus.RUNNING, existing.url, existing.port, null);
             return;
         }
-        if (!isDshAvailable(customDshPath)) {
-            String message = "EveryWhere Code runtime não encontrado. Instale `@everywhere-harness/ewh` para continuar.";
-            setStatus(HarnessStatus.NOT_INSTALLED, null, null, message);
-            return;
-        }
 
         setStatus(HarnessStatus.STARTING, null, null, null);
         EverywhereConsole.log("Iniciando EveryWhere Harness runtime (tentativa " + (isRetry ? "2/recuperação" : "1") + ")...");
@@ -546,6 +564,12 @@ public class DshManager {
 
         Thread runnerThread = new Thread(() -> {
             try {
+                boolean available = verifyVersion(executable);
+                if (status != HarnessStatus.STARTING) return;
+                if (!available) {
+                    setStatus(HarnessStatus.NOT_INSTALLED, null, null, "Falha ao verificar ewh/dsh --version.");
+                    return;
+                }
                 ProcessBuilder pb = new ProcessBuilder(cmdList);
                 pb.directory(new File(workingDir));
 
@@ -680,20 +704,6 @@ public class DshManager {
                 });
                 healthThread.setDaemon(true);
                 healthThread.start();
-
-                // 4. Timeout watchdog thread (30 segundos)
-                Thread watchdogThread = new Thread(() -> {
-                    try {
-                        Thread.sleep(30000);
-                    } catch (InterruptedException ignored) {}
-                    if (!urlFound.get() && status == HarnessStatus.STARTING && process.isAlive()) {
-                        String errMsg = "Tempo limite excedido (30s) aguardando o EveryWhere Harness responder.";
-                        EverywhereConsole.error(errMsg);
-                        setStatus(HarnessStatus.ERROR, null, null, errMsg);
-                    }
-                });
-                watchdogThread.setDaemon(true);
-                watchdogThread.start();
 
                 int exitCode = process.waitFor();
                 EverywhereConsole.log("Processo EveryWhere Harness finalizado com código " + exitCode + ".");

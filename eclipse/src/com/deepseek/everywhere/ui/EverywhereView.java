@@ -13,6 +13,9 @@ import com.deepseek.everywhere.model.HarnessStatusListener;
 import com.deepseek.everywhere.preferences.PreferenceConstants;
 import com.deepseek.everywhere.service.DshManager;
 import org.eclipse.jface.action.IToolBarManager;
+import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.swt.widgets.FileDialog;
+import java.io.File;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
@@ -106,13 +109,21 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
         grid.verticalSpacing = 12;
         overlayComposite.setLayout(grid);
 
+        var descriptor = Activator.getImageDescriptor("icons/deepseek_16@2x.png");
+        if (descriptor != null) {
+            var image = descriptor.createImage();
+            Label logo = new Label(overlayComposite, SWT.CENTER);
+            logo.setImage(image);
+            logo.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, true, false));
+            logo.addDisposeListener(event -> image.dispose());
+        }
         Label title = new Label(overlayComposite, SWT.CENTER);
-        title.setText("🌐 EveryWhere Code");
+        title.setText("Connect EveryWhere");
         title.setFont(titleFont);
         title.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, true, false));
 
         Label subtitle = new Label(overlayComposite, SWT.CENTER);
-        subtitle.setText("EveryWhere Code Autonomous AI Agent");
+        subtitle.setText("Connect EveryWhere Autonomous AI Agent");
         subtitle.setFont(subtitleFont);
         subtitle.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
         subtitle.setLayoutData(new GridData(SWT.CENTER, SWT.CENTER, true, false));
@@ -160,14 +171,14 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
         startButton.addListener(SWT.Selection, e -> DshManager.getInstance().start());
 
         installButton = new Button(btnComposite, SWT.PUSH);
-        installButton.setText("Instalar EveryWhere Code");
+        installButton.setText("Instalar via npm ou .ps1");
         GridData ibGd = new GridData(SWT.FILL, SWT.CENTER, true, false);
         ibGd.widthHint = 260;
         ibGd.heightHint = 30;
         ibGd.exclude = true;
         installButton.setLayoutData(ibGd);
         installButton.setVisible(false);
-        installButton.addListener(SWT.Selection, e -> DshManager.getInstance().installHarness());
+        installButton.addListener(SWT.Selection, e -> chooseInstaller());
 
         stopButton = new Button(btnComposite, SWT.PUSH);
         stopButton.setText("🛑 Parar Processos Anteriores");
@@ -257,26 +268,26 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
                         setButtonVisible(installButton, false);
                         break;
                     case CHECKING:
-                        statusLabel.setText("⏳ Verificando EveryWhere Code...");
+                        statusLabel.setText("⏳ Verificando Connect EveryWhere...");
                         statusLabel.setForeground(display.getSystemColor(SWT.COLOR_DARK_YELLOW));
                         if (errorLabel != null) errorLabel.setVisible(false);
                         setButtonVisible(startButton, false);
                         setButtonVisible(installButton, false);
                         break;
                     case NOT_INSTALLED:
-                        statusLabel.setText("EveryWhere Code não encontrado");
+                        statusLabel.setText("Connect EveryWhere não encontrado");
                         statusLabel.setForeground(display.getSystemColor(SWT.COLOR_DARK_GRAY));
                         if (errorLabel != null) {
                             errorLabel.setText(error != null ? error : "Instale o runtime para continuar.");
                             errorLabel.setVisible(true);
                         }
-                        installButton.setText("Instalar EveryWhere Code");
+                        installButton.setText("Instalar via npm ou .ps1");
                         installButton.setEnabled(true);
                         setButtonVisible(startButton, false);
                         setButtonVisible(installButton, true);
                         break;
                     case INSTALLING:
-                        statusLabel.setText("Instalando EveryWhere Code...");
+                        statusLabel.setText("Instalando Connect EveryWhere...");
                         statusLabel.setForeground(display.getSystemColor(SWT.COLOR_DARK_YELLOW));
                         if (errorLabel != null) errorLabel.setVisible(false);
                         installButton.setText("Instalando...");
@@ -325,6 +336,33 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
             }
             mainContainer.layout(true, true);
         });
+    }
+
+    private void chooseInstaller() {
+        var shell = installButton.getShell();
+        int choice = new MessageDialog(shell, "Instalar EveryWhere", null, "Escolha o instalador:",
+                MessageDialog.QUESTION, new String[]{"npm", "PowerShell (.ps1)", "Cancelar"}, 2).open();
+        if (choice == 0) DshManager.getInstance().installHarness();
+        if (choice != 1) return;
+        File home = new File(System.getProperty("user.home"));
+        FileDialog dialog = new FileDialog(shell, SWT.OPEN);
+        dialog.setFilterPath(home.getPath());
+        dialog.setFilterExtensions(new String[]{"*.ps1"});
+        String selected = dialog.open();
+        if (selected == null) return;
+        try {
+            File script = new File(selected).toPath().toRealPath().toFile();
+            if (script.isFile() && script.getName().toLowerCase().endsWith(".ps1")
+                    && script.toPath().startsWith(home.toPath().toRealPath())) {
+                if (MessageDialog.openQuestion(shell, "PowerShell", "Executar este script?\n" + script)) {
+                    DshManager.getInstance().installHarness(script);
+                }
+                return;
+            }
+        } catch (java.io.IOException ex) {
+            EverywhereConsole.log(ex.getMessage());
+        }
+        MessageDialog.openError(shell, "PowerShell", "Selecione um .ps1 na pasta do usuário.");
     }
 
     private void setButtonVisible(Button button, boolean visible) {

@@ -1,6 +1,6 @@
 <div align="center">
 
-# EveryWhere Code for IntelliJ IDEA 🌐⚡
+# Connect EveryWhere for IntelliJ IDEA 🌐⚡
 
 [English](#-english) • [Português](#-português)
 

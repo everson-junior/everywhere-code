@@ -101,11 +101,7 @@ namespace Everywhere.Services
                 Path.Combine(appData, "npm", "dsh.cmd"),
                 Path.Combine(localAppData, "npm", "dsh.cmd"),
                 Path.Combine(userHome, ".pnpm", "dsh.cmd"),
-                Path.Combine(userHome, ".local", "share", "pnpm", "dsh.cmd"),
-                "ewh.cmd",
-                "ewh",
-                "dsh.cmd",
-                "dsh"
+                Path.Combine(userHome, ".local", "share", "pnpm", "dsh.cmd")
             };
 
             foreach (var path in candidates)
@@ -116,7 +112,34 @@ namespace Everywhere.Services
                 }
             }
 
-            return "ewh.cmd";
+            foreach (var entry in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+            {
+                var directory = entry.Trim().Trim('"');
+                if (!Path.IsPathRooted(directory)) continue;
+                foreach (var name in new[] { "ewh.cmd", "ewh.exe", "dsh.cmd", "dsh.exe" })
+                {
+                    var candidate = Path.Combine(directory, name);
+                    if (File.Exists(candidate)) return candidate;
+                }
+            }
+            return string.Empty;
+        }
+
+        private static async Task<bool> VerifyVersionAsync(string executable)
+        {
+            if (string.IsNullOrEmpty(executable)) return false;
+            try
+            {
+                using var probe = Process.Start(CreateCommandStartInfo(executable, "--version"));
+                if (probe == null) return false;
+                probe.BeginOutputReadLine();
+                probe.BeginErrorReadLine();
+                if (await Task.Run(() => probe.WaitForExit(10000))) return probe.ExitCode == 0;
+                probe.Kill();
+                return false;
+            }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+            catch (InvalidOperationException) { return false; }
         }
 
         private string FindNpmExecutable()
@@ -156,7 +179,7 @@ namespace Everywhere.Services
             var info = new ProcessStartInfo
             {
                 FileName = isBatch ? Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe" : executable,
-                Arguments = isBatch ? $"/d /s /c {QuoteCmdArgument(executable)} {arguments}" : arguments,
+                Arguments = isBatch ? $"/d /s /c \"{QuoteCmdArgument(executable)} {arguments}\"" : arguments,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -169,7 +192,12 @@ namespace Everywhere.Services
         private async System.Threading.Tasks.Task<int> RunNpmInstallAsync(string npmExecutable, string packageName)
         {
             Log($"Executing: {npmExecutable} install -g {packageName}");
-            using var process = Process.Start(CreateCommandStartInfo(npmExecutable, $"install -g {packageName}"));
+            return await RunInstallerAsync(CreateCommandStartInfo(npmExecutable, $"install -g {packageName}"));
+        }
+
+        private async Task<int> RunInstallerAsync(ProcessStartInfo startInfo)
+        {
+            using var process = Process.Start(startInfo);
             if (process == null) return -1;
 
             var stdoutTask = process.StandardOutput.ReadToEndAsync();
@@ -184,7 +212,7 @@ namespace Everywhere.Services
             return process.ExitCode;
         }
 
-        public async System.Threading.Tasks.Task<bool> InstallHarnessAsync()
+        public async System.Threading.Tasks.Task<bool> InstallHarnessAsync(string? script = null)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (Interlocked.Exchange(ref _installationInProgress, 1) != 0)
@@ -194,19 +222,24 @@ namespace Everywhere.Services
 
             try
             {
-                var npmExecutable = FindNpmExecutable();
-                Log("Installing pnpm (required by the Harness plugin installer)...");
-                var pnpmExitCode = await RunNpmInstallAsync(npmExecutable, "pnpm");
-                if (pnpmExitCode != 0)
+                int harnessExitCode;
+                if (script != null)
                 {
-                    Log($"Warning: pnpm installation exited with code {pnpmExitCode}. Continuing...");
+                    var shell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+                    harnessExitCode = await RunInstallerAsync(CreateCommandStartInfo(shell,
+                        $"-NoProfile -NonInteractive -File \"{script}\"", Path.GetDirectoryName(script)));
                 }
-
-                Log("Installing @everywhere-harness/ewh with npm...");
-                var harnessExitCode = await RunNpmInstallAsync(npmExecutable, "@everywhere-harness/ewh");
-                if (harnessExitCode == 0)
+                else
                 {
-                    Log("EveryWhere Code installed successfully.");
+                    var npmExecutable = FindNpmExecutable();
+                    if (await RunNpmInstallAsync(npmExecutable, "pnpm") != 0)
+                        Log("Warning: pnpm installation failed. Continuing...");
+                    harnessExitCode = await RunNpmInstallAsync(npmExecutable, "@everywhere-harness/ewh");
+                }
+                var executable = FindDshExecutable(EverywherePackage.Instance?.Options?.CustomDshPath ?? "");
+                if (harnessExitCode == 0 && await VerifyVersionAsync(executable))
+                {
+                    Log("Connect EveryWhere installed successfully.");
                     return true;
                 }
 
@@ -356,22 +389,18 @@ namespace Everywhere.Services
             Log("Starting EveryWhere Harness runtime...");
 
             var executable = FindDshExecutable(options?.CustomDshPath ?? "");
+            if (!await VerifyVersionAsync(executable))
+            {
+                const string message = "Falha ao verificar ewh/dsh --version. Instale o Harness ou confira o caminho configurado.";
+                SetStatus(HarnessStatus.Error, error: message);
+                throw new InvalidOperationException(message);
+            }
             var cwd = ResolveWorkspaceDirectory();
             var portArg = port > 0 ? $" --port {port}" : "";
             var profileArg = !string.IsNullOrWhiteSpace(options?.Profile) ? options.Profile : "web";
             var arguments = $"--profile {profileArg} --no-open{portArg}";
 
             var tcs = new TaskCompletionSource<string>();
-            var cts = new CancellationTokenSource(TimeSpan.FromSeconds(35));
-
-            cts.Token.Register(() =>
-            {
-                if (!tcs.Task.IsCompleted)
-                {
-                    SetStatus(HarnessStatus.Error, error: "Timeout waiting for EveryWhere Harness to start.");
-                    tcs.TrySetException(new TimeoutException("Timeout waiting for EveryWhere Harness to start."));
-                }
-            });
 
             // Concurrently poll for active server
             _ = Task.Run(async () =>

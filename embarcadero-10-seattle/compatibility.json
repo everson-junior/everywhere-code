@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "integration": "EverywhereRAD",
+  "license": "MIT",
+  "status": "experimental",
+  "package": "EverywhereRAD.dpk",
+  "outputPattern": "build/{platform}/EverywhereRAD.bpl",
+  "targets": [
+    {
+      "product": "RAD Studio",
+      "version": "10",
+      "codename": "Seattle",
+      "bdsVersion": "17.0",
+      "ideArchitecture": "x86",
+      "platform": "Win32",
+      "status": "candidate",
+      "validated": false
+    }
+  ]
+}

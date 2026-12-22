@@ -1,6 +1,6 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
-Bundle-Name: EveryWhere Code
+Bundle-Name: Connect EveryWhere
 Bundle-SymbolicName: com.deepseek.everywhere;singleton:=true
 Bundle-Version: 1.0.0.qualifier
 Bundle-Activator: com.deepseek.everywhere.Activator
