@@ -47,7 +47,7 @@ Connect EveryWhere is available on the marketplace of each IDE:
 | IDE | Technology | Distribution | Documentation |
 |---|---|---|---|
 | **VS Code** | TypeScript, Webview | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=everson-junior.everywhere) (`.vsix`) | [VS Code README](./vscode/README.md) |
-| **Visual Studio 2022** | C#, WPF, Microsoft Edge WebView2 | Visual Studio Marketplace (`.vsix`) | [Visual Studio README](./visualstudio/README.md) |
+| **Visual Studio 2022** | C#, WPF, Microsoft Edge WebView2 | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=everson-junior.Everywhere-DeepSeek-VSIX) (`.vsix`) | [Visual Studio README](./visualstudio/README.md) |
 | **IntelliJ IDEA** | Kotlin, Gradle, JCEF Chromium | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/35191) (Plugin #35191) | [IntelliJ README](./intellij/README.md) |
 | **Eclipse IDE** | Java 17+, OSGi Tycho, SWT Browser | [Eclipse Marketplace](https://marketplace.eclipse.org/content/everywhere-deepseek-harness) (p2 Site) | [Eclipse README](./eclipse/README.md) |
 
@@ -101,7 +101,7 @@ O Connect EveryWhere está disponível no marketplace de cada IDE:
 | IDE | Tecnologia | Distribuição | Documentação |
 |---|---|---|---|
 | **VS Code** | TypeScript, Webview | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=everson-junior.everywhere) (`.vsix`) | [README do VS Code](./vscode/README.md) |
-| **Visual Studio 2022** | C#, WPF, Microsoft Edge WebView2 | Visual Studio Marketplace (`.vsix`) | [README do Visual Studio](./visualstudio/README.md) |
+| **Visual Studio 2022** | C#, WPF, Microsoft Edge WebView2 | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=everson-junior.Everywhere-DeepSeek-VSIX) (`.vsix`) | [README do Visual Studio](./visualstudio/README.md) |
 | **IntelliJ IDEA** | Kotlin, Gradle, JCEF Chromium | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/35191) (Plugin #35191) | [README do IntelliJ](./intellij/README.md) |
 | **Eclipse IDE** | Java 17+, OSGi PDE, SWT Browser | Plugin Eclipse (`.jar`) | [README do Eclipse](./eclipse/README.md) |
 
