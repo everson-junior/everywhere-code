@@ -90,7 +90,7 @@ perfil WebView2 podem ser removidos separadamente após fechar a IDE.
 | Recarregar | Navega novamente para a URL da sessão; não reinicia o processo. |
 | Navegador | Abre a URL da sessão no navegador externo padrão. |
 | Configurações | Executável, perfil, porta e início ao abrir a janela; não há campo de credencial. |
-| Instalar runtime | Instalação explícita pelo runtime/npm, nunca durante a carga do pacote. |
+| Instalar runtime | Escolha npm ou um script PowerShell `.ps1` da pasta do usuário. A instalação exige ação explícita e é verificada com `--version`. |
 
 O perfil padrão é `web`; um perfil personalizado deve disponibilizar a interface
 web. O nome aceita 1–64 letras ASCII, números, `_` ou `-` e deve começar com
@@ -99,7 +99,7 @@ aleatória.** Portas explícitas aceitam 1–65535. Conflitos são falhas a diag
 o pacote não reutiliza serviços de terceiros, não toma posse deles e não mata
 processos por porta. Trocar o projeto ativo não troca um processo já iniciado:
 use **Reiniciar**. Fechar a janela para o processo próprio; ela é ocultada e pode
-ser aberta novamente. Início automático é desativado por padrão.
+ser aberta novamente. Início automático é ativado por padrão com projeto salvo ativo.
 
 A API interna é `Start(Workspace, Executable, Profile: string; Port: Integer)`,
 `Stop`, `Install` e `Poll` chamado pelo timer da UI. Veja

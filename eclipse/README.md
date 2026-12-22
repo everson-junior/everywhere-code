@@ -1,6 +1,6 @@
 <div align="center">
 
-# EveryWhere Code for Eclipse IDE 🌐⚡
+# Connect EveryWhere for Eclipse IDE 🌐⚡
 
 [English](#-english) • [Português](#-português)
 

@@ -25,3 +25,8 @@ embarcadero/**/*.dcu
 embarcadero/**/*.local
 embarcadero/**/*.identcache
 embarcadero/**/__history/
+embarcadero-10-seattle/build/
+embarcadero-10-seattle/**/*.dcu
+embarcadero-10-seattle/**/*.local
+embarcadero-10-seattle/**/*.identcache
+embarcadero-10-seattle/**/__history/

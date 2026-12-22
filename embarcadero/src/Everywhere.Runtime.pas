@@ -18,6 +18,8 @@ type
     FOnLog: TProc<string>;
     FProcess, FJob, FReadPipe: THandle;
     FStartedAt: UInt64;
+    FAfterVersion: TProc;
+    FInstallExecutable: string;
     FPending: TBytes;
     FDroppingLine, FPolling: Boolean;
     FLogCount: Integer;
@@ -33,7 +35,7 @@ type
     destructor Destroy; override;
     procedure Start(const Workspace, Executable, Profile: string; Port: Integer);
     procedure Stop;
-    procedure Install;
+    procedure Install(const Script: string = ''; const Executable: string = '');
     procedure Poll;
     property ActiveUrl: string read FActiveUrl;
     property State: THarnessState read FState;
@@ -47,7 +49,6 @@ uses
   System.Classes, System.StrUtils, Everywhere.Protocol;
 
 const
-  StartupTimeoutMs = 60000;
   InstallTimeoutMs = 600000;
   MaxLineBytes = 8192;
   MaxLogLines = 1000;
@@ -196,6 +197,7 @@ end;
 
 procedure THarnessRuntime.ReleaseProcess;
 begin
+  FAfterVersion := nil;
   // Closing our private job kills only its assigned process tree.
   CloseOwnedHandle(FJob);
   CloseOwnedHandle(FProcess);
@@ -349,21 +351,46 @@ begin
     // Profile contains only the validated ASCII allowlist for either launcher.
     Arguments := '--profile ' + Profile + ' --no-open';
     if Port <> 0 then Arguments := Arguments + ' --port ' + IntToStr(Port);
-    Launch(Binary, Arguments, Directory, hsStarting);
-    Log('Iniciando Harness no workspace selecionado.');
+    Launch(Binary, '--version', Directory, hsStarting);
+    FAfterVersion := procedure
+      begin
+        Launch(Binary, Arguments, Directory, hsStarting);
+        Log('Iniciando Harness no workspace selecionado.');
+      end;
   except
     on E: Exception do Fail(E.Message);
   end;
 end;
 
-procedure THarnessRuntime.Install;
+procedure THarnessRuntime.Install(const Script, Executable: string);
 var
-  Binary, Directory: string;
+  Binary, Directory, Home, Item: string;
 begin
   if FPolling or (FState in [hsStarting, hsRunning, hsInstalling]) then Exit;
   Stop;
   FLogCount := 0;
   try
+    FInstallExecutable := Executable;
+    if Script <> '' then
+    begin
+      Home := IncludeTrailingPathDelimiter(GetEnvironmentVariable('USERPROFILE'));
+      Item := ExpandFileName(Script);
+      if (Length(Home) < 4) or not StartsText(Home, Item) or not FileExists(Item)
+        or not SameText(ExtractFileExt(Item), '.ps1') then
+        raise EArgumentException.Create('Selecione um .ps1 na pasta do usuario.');
+      while Length(Item) > Length(Home) do
+      begin
+        if (GetFileAttributes(PChar(Item)) and FILE_ATTRIBUTE_REPARSE_POINT) <> 0 then
+          raise EArgumentException.Create('Links nao sao permitidos no caminho do script.');
+        Item := ExtractFileDir(Item);
+      end;
+      Binary := FindExecutable('powershell.exe');
+      if Binary = '' then Binary := FindExecutable('pwsh.exe');
+      if Binary = '' then raise EArgumentException.Create('PowerShell nao encontrado.');
+      Launch(Binary, '-NoProfile -NonInteractive -File ' + QuoteWindowsArgument(ExpandFileName(Script)),
+        ExtractFileDir(ExpandFileName(Script)), hsInstalling);
+      Exit;
+    end;
     // Explicit global install, independent of Start and never in project cwd.
     Directory := ValidDirectory(GetEnvironmentVariable('TEMP'));
     Binary := FindExecutable('npm.cmd');
@@ -392,7 +419,7 @@ begin
   FPending := nil;
   if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
     Delete(Line, Length(Line), 1);
-  if (FState = hsStarting) and TryExtractHarnessUrl(Line, Url) then
+  if (FState = hsStarting) and not Assigned(FAfterVersion) and TryExtractHarnessUrl(Line, Url) then
   begin
     FActiveUrl := Url;
     FState := hsRunning;
@@ -433,15 +460,16 @@ var
   Buffer: array[0..4095] of Byte;
   Available, ReadCount, ToRead, Budget, ExitCode, ErrorCode: DWORD;
   WasInstalling: Boolean;
+  ContinueAfterVersion: TProc;
   WaitResult: DWORD;
 begin
   if FPolling or (FProcess = 0) then Exit;
   FPolling := True;
   try
     // Check deadlines before draining: continuous output must not postpone them.
-    if (FState = hsStarting) and (GetTickCount64 - FStartedAt >= StartupTimeoutMs) then
+    if Assigned(FAfterVersion) and (GetTickCount64 - FStartedAt >= 10000) then
     begin
-      Fail('Tempo limite de inicializacao excedido (60 segundos).');
+      Fail('Tempo limite de ewh/dsh --version excedido.');
       Exit;
     end;
     if (FState = hsInstalling) and (GetTickCount64 - FStartedAt >= InstallTimeoutMs) then
@@ -492,12 +520,29 @@ begin
         Exit;
       end;
       WasInstalling := FState = hsInstalling;
-      if WasInstalling and (ExitCode = 0) then
-      begin
-        Stop;
-        Log('Instalacao concluida. Inicie o Harness explicitamente.');
-      end
-      else Fail('Processo encerrado (codigo ' + IntToStr(ExitCode) + ').');
+      try
+        if Assigned(FAfterVersion) then
+        begin
+          if ExitCode <> 0 then
+            raise EArgumentException.Create('Falha ao verificar ewh/dsh --version. Confira o executavel ou use Instalar.');
+          ContinueAfterVersion := FAfterVersion;
+          ReleaseProcess;
+          ContinueAfterVersion();
+        end
+        else if WasInstalling and (ExitCode = 0) then
+        begin
+          ReleaseProcess;
+          Launch(FindHarness(FInstallExecutable), '--version', ValidDirectory(GetEnvironmentVariable('TEMP')), hsInstalling);
+          FAfterVersion := procedure
+            begin
+              Stop;
+              Log('Instalacao verificada. Inicie o Harness explicitamente.');
+            end;
+        end
+        else Fail('Processo encerrado (codigo ' + IntToStr(ExitCode) + ').');
+      except
+        on E: Exception do Fail(E.Message);
+      end;
       Exit;
     end;
 

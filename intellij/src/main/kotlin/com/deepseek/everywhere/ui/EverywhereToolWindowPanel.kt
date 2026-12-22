@@ -32,12 +32,15 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
         border = JBUI.Borders.emptyRight(8)
     }
 
-    private val overlayTitle = JBLabel("🌐 EveryWhere Code", SwingConstants.CENTER).apply {
+    private val overlayTitle = JBLabel("Connect EveryWhere", SwingConstants.CENTER).apply {
+        icon = com.intellij.openapi.util.IconLoader.getIcon("/META-INF/pluginIcon.svg", EverywhereToolWindowPanel::class.java)
+        horizontalTextPosition = SwingConstants.CENTER
+        verticalTextPosition = SwingConstants.BOTTOM
         font = font.deriveFont(Font.BOLD, 20f)
         alignmentX = Component.CENTER_ALIGNMENT
     }
 
-    private val overlaySubtitle = JBLabel("EveryWhere Code Autonomous AI Agent", SwingConstants.CENTER).apply {
+    private val overlaySubtitle = JBLabel("Connect EveryWhere Autonomous AI Agent", SwingConstants.CENTER).apply {
         font = font.deriveFont(Font.PLAIN, 12f)
         foreground = JBColor.GRAY
         alignmentX = Component.CENTER_ALIGNMENT
@@ -67,15 +70,41 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
         }
     }
 
-    private val overlayInstallBtn = JButton("Instalar EveryWhere Code").apply {
+    private val overlayInstallBtn = JButton("Instalar via npm ou .ps1").apply {
         isVisible = false
         font = font.deriveFont(Font.PLAIN, 12f)
         cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         alignmentX = Component.CENTER_ALIGNMENT
         maximumSize = Dimension(280, 32)
         addActionListener {
-            DshManagerService.getInstance(project).installHarness()
+            chooseInstaller()
         }
+    }
+
+    private fun chooseInstaller() {
+        val service = DshManagerService.getInstance(project)
+        val options = arrayOf("npm", "PowerShell (.ps1)", "Cancelar")
+        when (JOptionPane.showOptionDialog(this, "Escolha o instalador:", "Instalar EveryWhere",
+            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options.last())) {
+            0 -> return service.installHarness()
+            1 -> Unit
+            else -> return
+        }
+        val home = java.io.File(System.getProperty("user.home"))
+        val chooser = JFileChooser(home).apply {
+            fileFilter = javax.swing.filechooser.FileNameExtensionFilter("PowerShell", "ps1")
+            isAcceptAllFileFilterUsed = false
+        }
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return
+        val script = try {
+            chooser.selectedFile.toPath().toRealPath().takeIf { it.startsWith(home.toPath().toRealPath()) }?.toFile()
+        } catch (ex: java.io.IOException) { null }
+        if (script == null || !script.isFile || !script.extension.equals("ps1", true)) {
+            JOptionPane.showMessageDialog(this, "Selecione um .ps1 na pasta do usuário.")
+            return
+        }
+        if (JOptionPane.showConfirmDialog(this, "Executar este script?\n$script", "PowerShell",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) service.installHarness(script)
     }
 
     private val overlayStopBtn = JButton("🛑 Parar Processos Anteriores").apply {
@@ -223,12 +252,12 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
                 HarnessStatus.NOT_INSTALLED -> {
                     statusLabel.text = "Não instalado"
                     statusLabel.foreground = JBColor.GRAY
-                    overlayStatusText.text = "<html><center style='color:#f44336;'>${error ?: "EveryWhere Code não encontrado. Instale para continuar."}</center></html>"
+                    overlayStatusText.text = "<html><center style='color:#f44336;'>${error ?: "Connect EveryWhere não encontrado. Instale para continuar."}</center></html>"
                     overlayStatusText.isVisible = true
                     overlayStartBtn.isVisible = false
                     overlayInstallBtn.isVisible = true
                     overlayInstallBtn.isEnabled = true
-                    overlayInstallBtn.text = "Instalar EveryWhere Code"
+                    overlayInstallBtn.text = "Instalar via npm ou .ps1"
                     cardLayout.show(contentCardPanel, CARD_OVERLAY)
                 }
                 HarnessStatus.INSTALLING -> {

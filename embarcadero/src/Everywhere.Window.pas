@@ -15,7 +15,7 @@ uses
   System.SysUtils, System.Classes, System.IOUtils, System.IniFiles, System.Types,
   Winapi.Windows, Winapi.ShellAPI, Winapi.WebView2,
   ToolsAPI, DesignIntf, DockForm,
-  Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Edge,
+  Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Edge, Vcl.Dialogs,
   Vcl.ActnList, Vcl.ImgList, Vcl.Menus, Vcl.ComCtrls,
   Everywhere.Runtime, Everywhere.Settings;
 
@@ -360,7 +360,7 @@ begin
   // Snapshot on demand: no permanent log/status pane consumes webview space.
   Dialog := TForm.CreateNew(Self);
   try
-    Dialog.Caption := 'EveryWhere - Diagnosticos';
+    Dialog.Caption := 'Connect EveryWhere - Diagnosticos';
     Dialog.Position := poMainFormCenter;
     Dialog.Width := 800;
     Dialog.Height := 480;
@@ -692,8 +692,31 @@ begin
 end;
 
 procedure THarnessFrame.InstallClick(Sender: TObject);
+var
+  Dialog: TOpenDialog;
+  Script: string;
 begin
-  FRuntime.Install;
+  Script := '';
+  case MessageDlg('Sim: instalar com npm' + sLineBreak + 'Nao: selecionar script PowerShell (.ps1)',
+    mtConfirmation, [mbYes, mbNo, mbCancel], 0, mbCancel) of
+    mrCancel: Exit;
+    mrNo:
+      begin
+        Dialog := TOpenDialog.Create(Self);
+        try
+          Dialog.InitialDir := GetEnvironmentVariable('USERPROFILE');
+          Dialog.Filter := 'PowerShell|*.ps1';
+          Dialog.Options := [ofFileMustExist, ofNoChangeDir];
+          if not Dialog.Execute then Exit;
+          Script := Dialog.FileName;
+          if MessageDlg('Executar este script?' + sLineBreak + Script,
+            mtWarning, [mbYes, mbNo], 0, mbNo) <> mrYes then Exit;
+        finally
+          Dialog.Free;
+        end;
+      end;
+  end;
+  FRuntime.Install(Script, FSettings.Executable);
   UpdateStatus;
 end;
 
@@ -752,7 +775,7 @@ end;
 
 function THarnessDock.GetCaption: string;
 begin
-  Result := 'EveryWhere Harness';
+  Result := 'Connect EveryWhere';
 end;
 
 function THarnessDock.GetIdentifier: string;

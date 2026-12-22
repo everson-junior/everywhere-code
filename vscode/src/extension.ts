@@ -1,4 +1,7 @@
 import * as vscode from 'vscode'
+import { realpathSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { extname, isAbsolute, relative, sep } from 'node:path'
 import { EveryWhereHarnessViewProvider, openHarnessInEditorTab } from './chatViewProvider.ts'
 import { DshProcessManager } from './dshManager.ts'
 import { ExtensionConfig, HarnessInfo } from './types.ts'
@@ -19,7 +22,7 @@ function resolveConfig(): ExtensionConfig {
     projectPath: wsConfig.get<string>('projectPath', ''),
     port: wsConfig.get<number>('port', 0),
     profile: wsConfig.get<string>('profile', 'web'),
-    autoStart: wsConfig.get<boolean>('autoStart', false),
+    autoStart: wsConfig.get<boolean>('autoStart', true),
     apiKey: apiKeySetting || envApiKey,
     baseUrl: envBaseUrl || baseUrlSetting,
   }
@@ -31,39 +34,39 @@ function resolveConfig(): ExtensionConfig {
 function updateStatusBar(item: vscode.StatusBarItem, info: HarnessInfo): void {
   switch (info.status) {
     case 'running':
-      item.text = '$(hubot) EveryWhere Harness: Active'
-      item.tooltip = 'EveryWhere Harness is active.\nClick to focus chat.'
+      item.text = '$(hubot) Connect EveryWhere: Active'
+      item.tooltip = 'Connect EveryWhere is active.\nClick to focus chat.'
       item.command = 'everywhere.focusHarness'
       item.backgroundColor = undefined
       break
     case 'starting':
       item.text = '$(sync~spin) EveryWhere: Starting...'
-      item.tooltip = 'EveryWhere Harness is starting...'
+      item.tooltip = 'Connect EveryWhere is starting...'
       item.command = 'everywhere.showLogs'
       item.backgroundColor = undefined
       break
     case 'installing':
       item.text = '$(sync~spin) EveryWhere: Installing...'
-      item.tooltip = 'Installing EveryWhere Harness...'
+      item.tooltip = 'Installing Connect EveryWhere...'
       item.command = 'everywhere.showLogs'
       item.backgroundColor = undefined
       break
     case 'not_installed':
       item.text = '$(cloud-download) EveryWhere: Not Installed'
-      item.tooltip = 'EveryWhere Harness is not installed.\nClick to install.'
+      item.tooltip = 'Connect EveryWhere is not installed.\nClick to install.'
       item.command = 'everywhere.installHarness'
       item.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground')
       break
     case 'error':
       item.text = '$(error) EveryWhere: Error'
-      item.tooltip = `EveryWhere Harness error: ${info.error ?? 'Unknown'}\nClick to view logs.`
+      item.tooltip = `Connect EveryWhere error: ${info.error ?? 'Unknown'}\nClick to view logs.`
       item.command = 'everywhere.showLogs'
       item.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground')
       break
     case 'stopped':
     default:
       item.text = '$(circle-slash) EveryWhere: Stopped'
-      item.tooltip = 'EveryWhere Harness is stopped.\nClick to start.'
+      item.tooltip = 'Connect EveryWhere is stopped.\nClick to start.'
       item.command = 'everywhere.startHarness'
       item.backgroundColor = undefined
       break
@@ -101,12 +104,12 @@ async function offerReloadAfterInstall(context: vscode.ExtensionContext): Promis
 export function activate(context: vscode.ExtensionContext): void {
   let currentConfig = resolveConfig()
 
-  const outputChannel = vscode.window.createOutputChannel('EveryWhere Harness')
+  const outputChannel = vscode.window.createOutputChannel('Connect EveryWhere')
   context.subscriptions.push(outputChannel)
 
   void offerReloadAfterInstall(context).catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error)
-    outputChannel.appendLine(`[EveryWhere Harness] Could not offer Reload Window: ${message}`)
+    outputChannel.appendLine(`[Connect EveryWhere] Could not offer Reload Window: ${message}`)
   })
 
   const dshManager = new DshProcessManager(
@@ -174,7 +177,7 @@ export function activate(context: vscode.ExtensionContext): void {
         await vscode.window.withProgress(
           {
             location: vscode.ProgressLocation.Notification,
-            title: 'Starting EveryWhere Harness...',
+            title: 'Starting Connect EveryWhere...',
             cancellable: false,
           },
           async () => {
@@ -192,7 +195,7 @@ export function activate(context: vscode.ExtensionContext): void {
               await vscode.commands.executeCommand('everywhere.harnessView.focus')
               return
             }
-            outputChannel.appendLine('[EveryWhere Harness] Handling exit code 1 fallback: stopping service and retrying...')
+            outputChannel.appendLine('[Connect EveryWhere] Handling exit code 1 fallback: stopping service and retrying...')
             await dshManager.stop()
             await new Promise((r) => setTimeout(r, 1000))
             await dshManager.start()
@@ -200,7 +203,7 @@ export function activate(context: vscode.ExtensionContext): void {
             return
           } catch (retryErr: unknown) {
             const retryMsg = retryErr instanceof Error ? retryErr.message : String(retryErr)
-            vscode.window.showErrorMessage(`Failed to start EveryWhere Harness: ${retryMsg}`, 'Show Logs').then((action) => {
+            vscode.window.showErrorMessage(`Failed to start Connect EveryWhere: ${retryMsg}`, 'Show Logs').then((action) => {
               if (action === 'Show Logs') {
                 outputChannel.show(true)
               }
@@ -208,7 +211,7 @@ export function activate(context: vscode.ExtensionContext): void {
             return
           }
         }
-        vscode.window.showErrorMessage(`Failed to start EveryWhere Harness: ${msg}`, 'Show Logs').then((action) => {
+        vscode.window.showErrorMessage(`Failed to start Connect EveryWhere: ${msg}`, 'Show Logs').then((action) => {
           if (action === 'Show Logs') {
             outputChannel.show(true)
           }
@@ -218,7 +221,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand('everywhere.stopHarness', async () => {
       await dshManager.stop()
-      vscode.window.showInformationMessage('EveryWhere Harness stopped.')
+      vscode.window.showInformationMessage('Connect EveryWhere stopped.')
     }),
 
     vscode.commands.registerCommand('everywhere.debugHarness', async () => {
@@ -227,7 +230,7 @@ export function activate(context: vscode.ExtensionContext): void {
         canSelectFolders: true,
         canSelectMany: false,
         openLabel: 'Use Project for Debug',
-        title: 'Select the project directory for EveryWhere Harness',
+        title: 'Select the project directory for Connect EveryWhere',
       })
       const project = selected?.[0]
       if (!project) return
@@ -243,7 +246,7 @@ export function activate(context: vscode.ExtensionContext): void {
         await vscode.commands.executeCommand('everywhere.harnessView.focus')
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err)
-        vscode.window.showErrorMessage(`Failed to start EveryWhere Harness in debug project: ${msg}`)
+        vscode.window.showErrorMessage(`Failed to start Connect EveryWhere in debug project: ${msg}`)
       }
     }),
 
@@ -252,7 +255,7 @@ export function activate(context: vscode.ExtensionContext): void {
         await vscode.window.withProgress(
           {
             location: vscode.ProgressLocation.Notification,
-            title: 'Restarting EveryWhere Harness...',
+            title: 'Restarting Connect EveryWhere...',
             cancellable: false,
           },
           async () => {
@@ -262,7 +265,7 @@ export function activate(context: vscode.ExtensionContext): void {
         await vscode.commands.executeCommand('everywhere.harnessView.focus')
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err)
-        vscode.window.showErrorMessage(`Failed to restart EveryWhere Harness: ${msg}`, 'Show Logs').then((action) => {
+        vscode.window.showErrorMessage(`Failed to restart Connect EveryWhere: ${msg}`, 'Show Logs').then((action) => {
           if (action === 'Show Logs') {
             outputChannel.show(true)
           }
@@ -288,7 +291,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
       // 2. Guide the user cleanly without triggering VS Code's modal error
       vscode.window.showInformationMessage(
-        'A barra direita foi aberta! Para fixar o chat nela: clique com o botão direito no título "EveryWhere Harness" e selecione "Mover para a Barra Lateral Secundária" (ou simplesmente arraste o ícone do polvo para lá).',
+        'A barra direita foi aberta! Para fixar o chat nela: clique com o botão direito no título "Connect EveryWhere" e selecione "Mover para a Barra Lateral Secundária" (ou simplesmente arraste o ícone do polvo para lá).',
       )
     }),
 
@@ -297,7 +300,7 @@ export function activate(context: vscode.ExtensionContext): void {
         await vscode.env.openExternal(vscode.Uri.parse(dshManager.info.url))
       } else {
         const start = await vscode.window.showInformationMessage(
-          'EveryWhere Harness is not currently running.',
+          'Connect EveryWhere is not currently running.',
           'Start Harness',
         )
         if (start === 'Start Harness') {
@@ -306,7 +309,7 @@ export function activate(context: vscode.ExtensionContext): void {
             await vscode.env.openExternal(vscode.Uri.parse(url))
           } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err)
-            vscode.window.showErrorMessage(`Failed to start EveryWhere Harness: ${msg}`)
+            vscode.window.showErrorMessage(`Failed to start Connect EveryWhere: ${msg}`)
           }
         }
       }
@@ -318,10 +321,24 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand('everywhere.installHarness', async () => {
       try {
-        await dshManager.installHarness()
+        const method = await vscode.window.showQuickPick(['npm', 'PowerShell (.ps1)'], { title: 'Instalar Connect EveryWhere' })
+        if (!method) return
+        if (method === 'npm') return await dshManager.installHarness()
+        const home = realpathSync(homedir())
+        const selected = await vscode.window.showOpenDialog({
+          defaultUri: vscode.Uri.file(home), filters: { PowerShell: ['ps1'] }, canSelectMany: false,
+        })
+        if (!selected?.length) return
+        const script = realpathSync(selected[0].fsPath)
+        const local = relative(home, script)
+        if (isAbsolute(local) || local.split(sep)[0] === '..' || extname(script).toLowerCase() !== '.ps1' || !statSync(script).isFile()) {
+          throw new Error('Selecione um arquivo .ps1 dentro da pasta do usuário.')
+        }
+        const confirmed = await vscode.window.showWarningMessage(`Executar este script com seus privilégios?\n${script}`, { modal: true }, 'Executar')
+        if (confirmed) await dshManager.installHarness(script)
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err)
-        vscode.window.showErrorMessage(`Falha na instalação do EveryWhere Harness: ${msg}`)
+        vscode.window.showErrorMessage(`Falha na instalação do Connect EveryWhere: ${msg}`)
       }
     }),
 
@@ -329,7 +346,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: 'Verificando instalação do EveryWhere Harness...',
+          title: 'Verificando instalação do Connect EveryWhere...',
           cancellable: false,
         },
         async () => {
@@ -338,7 +355,7 @@ export function activate(context: vscode.ExtensionContext): void {
       )
       if (dshManager.info.status === 'not_installed') {
         vscode.window.showWarningMessage(
-          'EveryWhere Harness (dsh) não foi encontrado no sistema.',
+          'Connect EveryWhere (dsh) não foi encontrado no sistema.',
           'Instalar Automaticamente',
         ).then((choice) => {
           if (choice === 'Instalar Automaticamente') {
@@ -346,7 +363,7 @@ export function activate(context: vscode.ExtensionContext): void {
           }
         })
       } else {
-        vscode.window.showInformationMessage('EveryWhere Harness está pronto e disponível!')
+        vscode.window.showInformationMessage('Connect EveryWhere está pronto e disponível!')
       }
     }),
 

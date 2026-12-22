@@ -93,7 +93,22 @@ Com isso, os modelos ganham acesso supervisionado ao contexto real do projeto: e
 
 ---
 
+### Instalação e início do Harness
+
+Ao abrir o painel, o EveryWhere inicia o Harness por padrão (`Auto Start = true`). Antes de criar um processo local, verifica o executável `ewh` ou `dsh` com `--version`. O perfil padrão é `web`. No RAD Studio, abra um projeto salvo antes de iniciar.
+
+Se a verificação falhar, confira o caminho configurado ou escolha **Instalar**. Além do npm, é possível selecionar um `.ps1` dentro da pasta do usuário, por exemplo `%USERPROFILE%\Scripts\instalar-harness.ps1`. Confirme o caminho apenas se confiar no arquivo. O script roda sem interação, na própria pasta, com a política de execução do PowerShell em vigor. Fora do Windows, é necessário `pwsh`.
+
+O script deve terminar com código zero e deixar a CLI disponível para a IDE. Se ele só atualizar o `PATH` de sessões futuras, reinicie a IDE ou configure o caminho absoluto do executável. O início automático nunca executa o instalador.
+
 ## RAD Studio / Embarcadero (experimental)
+
+| IDE | Projeto independente | Navegador |
+| --- | --- | --- |
+| RAD Studio 13 Florence | [embarcadero](embarcadero/README.md) | VCL Edge (`vcledge`) |
+| RAD Studio 10 Seattle (BDS 17.0) | [embarcadero-10-seattle](embarcadero-10-seattle/README.md) | WebView2 Loader x86 |
+
+Cada pasta contém seus próprios fontes, testes e build. As duas BPLs têm o mesmo nome, mas não são intercambiáveis.
 
 A new Delphi design-time package targets **Delphi and C++Builder** projects in RAD Studio, hosting the same `ewh`/`dsh` web runtime used by the other extensions. Includes lifecycle actions, project-directory binding, WebView2, runtime installation and settings. **Native compilation, IDE smoke tests and full UI parity are pending; this is not a certified release.**
 

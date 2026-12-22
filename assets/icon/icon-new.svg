@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <linearGradient id="networkGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="45%" stop-color="#5B6CF9" />
+      <stop offset="75%" stop-color="#C048D8" />
+      <stop offset="100%" stop-color="#F59E42" />
+    </linearGradient>
+
+    
+    <linearGradient id="arcGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#C048D8" stop-opacity="0.85" />
+    </linearGradient>
+
+    
+    <linearGradient id="bubbleFill" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#24D2F2" />
+      <stop offset="50%" stop-color="#4F74F9" />
+      <stop offset="100%" stop-color="#933DF5" />
+    </linearGradient>
+
+    
+    <linearGradient id="bubbleStroke" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#80F5FF" />
+      <stop offset="50%" stop-color="#7B96FF" />
+      <stop offset="100%" stop-color="#C37BFF" />
+    </linearGradient>
+
+    
+    <filter id="neonGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <filter id="textGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    
+    <mask id="nodeCutout">
+      <rect width="512" height="512" fill="#FFFFFF" />
+      <circle cx="256" cy="104" r="14" fill="#000000" />
+      <circle cx="104" cy="256" r="14" fill="#000000" />
+      <circle cx="256" cy="408" r="14" fill="#000000" />
+      <circle cx="408" cy="256" r="14" fill="#000000" />
+    </mask>
+  </defs>
+
+  
+  <g filter="url(#neonGlow)" mask="url(#nodeCutout)" fill="none" stroke-linecap="round">
+    
+    <circle cx="256" cy="256" r="152" stroke="url(#networkGrad)" stroke-width="4.5" />
+    
+    <ellipse cx="256" cy="256" rx="74" ry="152" stroke="url(#arcGrad)" stroke-width="3.5" />
+    
+    <ellipse cx="256" cy="256" rx="152" ry="74" stroke="url(#networkGrad)" stroke-width="3.5" opacity="0.8" />
+  </g>
+
+  
+  <g filter="url(#neonGlow)" fill="none" stroke-width="5.5">
+    
+    <circle cx="256" cy="104" r="13" stroke="#22D3EE" />
+    
+    <circle cx="104" cy="256" r="13" stroke="#5B6CF9" />
+    
+    <circle cx="256" cy="408" r="13" stroke="#C048D8" />
+    
+    <circle cx="408" cy="256" r="13" stroke="#F59E42" />
+  </g>
+
+  
+  <path d="M 169.3 323.7 A 110 110 0 1 1 207.8 354.9 L 145 376 Z" fill="url(#bubbleFill)" stroke="url(#bubbleStroke)" stroke-width="5" stroke-linejoin="round" filter="url(#neonGlow)" />
+
+  
+  <g filter="url(#textGlow)">
+    
+    <path d="M 210 222 L 176 256 L 210 290" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="butt" stroke-linejoin="round" />
+    
+    <path d="M 230 212 H 282 V 228 H 248 V 248 H 277 V 264 H 248 V 284 H 282 V 300 H 230 Z" fill="#FFFFFF" />
+    
+    <path d="M 302 222 L 336 256 L 302 290" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="butt" stroke-linejoin="round" />
+  </g>
+</svg>

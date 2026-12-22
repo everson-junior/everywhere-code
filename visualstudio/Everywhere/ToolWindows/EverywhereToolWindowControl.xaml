@@ -21,7 +21,7 @@
                     <Button x:Name="BtnStop" Content="🛑 Stop" Margin="0,0,4,0" Padding="8,3" Background="#333333" Foreground="White" BorderThickness="0" Click="BtnStop_Click" Cursor="Hand" />
                     <Button x:Name="BtnRestart" Content="🔄 Restart" Margin="0,0,4,0" Padding="8,3" Background="#333333" Foreground="White" BorderThickness="0" Click="BtnRestart_Click" Cursor="Hand" />
                     <Button x:Name="BtnReload" Content="🔁 Reload" Margin="0,0,4,0" Padding="8,3" Background="#333333" Foreground="White" BorderThickness="0" Click="BtnReload_Click" Cursor="Hand" />
-                    <Button x:Name="BtnInstall" Content="Install EveryWhere Code" Margin="0,0,4,0" Padding="8,3" Background="#333333" Foreground="White" BorderThickness="0" Click="BtnInstall_Click" Cursor="Hand" />
+                    <Button x:Name="BtnInstall" Content="Install Connect EveryWhere" Margin="0,0,4,0" Padding="8,3" Background="#333333" Foreground="White" BorderThickness="0" Click="BtnInstall_Click" Cursor="Hand" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
@@ -38,13 +38,15 @@
             <!-- Placeholder / Initial Start Screen -->
             <Border x:Name="StartOverlay" Background="#181818" Visibility="Visible">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320">
-                    <TextBlock Text="🌐 EveryWhere Code" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                    <Image x:Name="BrandIcon" Width="64" Height="64" Margin="0,0,0,8" />
+                    <TextBlock Text="Connect EveryWhere" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,8" />
                     <TextBlock Text="EveryWhere Harness Autonomous AI Agent" FontSize="12" Foreground="#888888" HorizontalAlignment="Center" Margin="0,0,0,16" />
 
                     <TextBlock x:Name="TxtOverlayError" Text="" Foreground="#F44336" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12" HorizontalAlignment="Center" Visibility="Collapsed" />
 
                     <Button x:Name="BtnOverlayStart" Content="▶ Iniciar EveryWhere Harness" Background="#007ACC" Foreground="White" Padding="12,8" FontWeight="SemiBold" BorderThickness="0" Click="BtnStart_Click" Cursor="Hand" Margin="0,0,0,8" />
-                    <Button x:Name="BtnOverlayInstall" Content="Install EveryWhere Code" Background="#333333" Foreground="#CCCCCC" Padding="12,6" BorderThickness="0" Click="BtnInstall_Click" Cursor="Hand" Margin="0,0,0,8" />
+                    <Button x:Name="BtnOverlayInstall" Content="Instalar com npm" Background="#333333" Foreground="#CCCCCC" Padding="12,6" BorderThickness="0" Click="BtnInstall_Click" Cursor="Hand" Margin="0,0,0,8" />
+                    <Button x:Name="BtnScript" Content="Selecionar script PowerShell (.ps1)" Background="#333333" Foreground="#CCCCCC" Padding="12,6" BorderThickness="0" Click="BtnInstall_Click" Cursor="Hand" Margin="0,0,0,8" />
                     <Button x:Name="BtnOverlayStop" Content="🛑 Parar Serviço Anterior" Background="#333333" Foreground="#CCCCCC" Padding="12,6" BorderThickness="0" Click="BtnStop_Click" Cursor="Hand" Margin="0,0,0,12" />
 
                     <TextBlock Text="O agente interage diretamente com o código e arquivos da sua solução atual." FontSize="10" Foreground="#666666" TextWrapping="Wrap" TextAlignment="Center" />

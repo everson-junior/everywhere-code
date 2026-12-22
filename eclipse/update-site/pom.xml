@@ -13,7 +13,7 @@
 
     <artifactId>com.deepseek.everywhere.repository</artifactId>
     <packaging>eclipse-repository</packaging>
-    <name>EveryWhere Code Eclipse p2 Repository</name>
+    <name>Connect EveryWhere Eclipse p2 Repository</name>
 
     <properties>
         <p2.repository.location>${project.basedir}/../target/repository</p2.repository.location>

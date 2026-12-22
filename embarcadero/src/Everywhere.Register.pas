@@ -37,7 +37,7 @@ end;
 
 function TEverywhereWizard.GetName: string;
 begin
-  Result := 'EveryWhere Harness';
+  Result := 'Connect EveryWhere';
 end;
 
 function TEverywhereWizard.GetState: TWizardState;
@@ -47,7 +47,7 @@ end;
 
 function TEverywhereWizard.GetMenuText: string;
 begin
-  Result := 'EveryWhere Harness';
+  Result := 'Connect EveryWhere';
 end;
 
 procedure TEverywhereWizard.Execute;

@@ -285,7 +285,7 @@ async function stopProcessOnPort(
   const pid = await findProcessIdOnPort(port)
   if (!pid || pid === excludedPid) return
 
-  outputChannel.appendLine(`[EveryWhere Harness] Stopping process ${pid} listening on port ${port}...`)
+  outputChannel.appendLine(`[Connect EveryWhere] Stopping process ${pid} listening on port ${port}...`)
   await new Promise<void>((resolveStop) => {
     if (process.platform === 'win32') {
       execFile('taskkill.exe', ['/PID', String(pid), '/T', '/F'], () => resolveStop())
@@ -319,7 +319,7 @@ async function stopOrphanDshProcesses(
           for (const line of lines) {
             const pid = Number(line.trim())
             if (Number.isInteger(pid) && pid > 0 && pid !== excludedPid && pid !== process.pid) {
-              outputChannel.appendLine(`[EveryWhere Harness] Stopping orphan process ${pid}...`)
+              outputChannel.appendLine(`[Connect EveryWhere] Stopping orphan process ${pid}...`)
               try {
                 process.kill(pid, 'SIGTERM')
               } catch {
@@ -337,6 +337,30 @@ async function stopOrphanDshProcesses(
 /**
  * Enhanced PATH builder that includes common Node/pnpm install locations.
  */
+function readWindowsRegistryPath(): string[] {
+  const keys = [
+    'HKCU\\Environment',
+    'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment',
+  ]
+  const dirs: string[] = []
+  for (const key of keys) {
+    try {
+      const output = execFileSync('reg.exe', ['query', key, '/v', 'Path'], {
+        encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true,
+      })
+      const match = output.match(/^\s*Path\s+REG_(?:EXPAND_)?SZ\s+(.*)$/im)
+      if (!match) continue
+      for (const entry of match[1].split(';')) {
+        const expanded = entry.trim().replace(/%([^%]+)%/g, (whole, name: string) => process.env[name] ?? whole)
+        if (expanded && !expanded.includes('%')) dirs.push(expanded)
+      }
+    } catch {
+      // Registry key may be absent or inaccessible.
+    }
+  }
+  return dirs
+}
+
 function resolveEnhancedEnv(userConfig: ExtensionConfig): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env }
   // VSCode launches the extension host outside the integrated terminal, so
@@ -370,15 +394,30 @@ function resolveEnhancedEnv(userConfig: ExtensionConfig): NodeJS.ProcessEnv {
     }
     const localAppData = process.env.LOCALAPPDATA
     if (localAppData) {
-      candidateDirs.push(join(localAppData, 'npm'))
+      candidateDirs.push(
+        join(localAppData, 'npm'),
+        join(localAppData, 'pnpm'),
+        join(localAppData, 'pnpm', 'bin'),
+      )
     }
+    // The extension host inherits PATH from when VS Code was launched, so
+    // tools installed later (pnpm, npm -g) are only visible in the registry.
+    candidateDirs.push(...readWindowsRegistryPath())
   } else {
     candidateDirs.push(
       '/usr/local/bin',
       '/usr/bin',
       join(home, '.local/bin'),
+      join(home, '.local/share/pnpm/bin'),
+      join(home, 'Library/pnpm'),
+      join(home, 'Library/pnpm/bin'),
       join(home, '.npm-global/bin'),
     )
+  }
+
+  const pnpmHome = process.env.PNPM_HOME?.trim()
+  if (pnpmHome) {
+    candidateDirs.push(pnpmHome, join(pnpmHome, 'bin'))
   }
 
   const nodeBin = findNodeBinary()
@@ -398,9 +437,28 @@ function resolveEnhancedEnv(userConfig: ExtensionConfig): NodeJS.ProcessEnv {
     }
   }
 
-  const currentPath = env.PATH ?? ''
-  const pathSep = process.platform === 'win32' ? ';' : ':'
-  const extraPaths = candidateDirs.filter(d => existsSync(d) && !currentPath.includes(d))
+  const isWin = process.platform === 'win32'
+  const pathSep = isWin ? ';' : ':'
+  const normalizePath = (value: string) => {
+    const trimmed = value.trim().replace(/[\\/]+$/, '')
+    return isWin ? trimmed.toLowerCase() : trimmed
+  }
+  const pathKey = isWin ? Object.keys(env).find(key => key.toUpperCase() === 'PATH') ?? 'Path' : 'PATH'
+  const currentPath = env[pathKey] ?? ''
+  const known = new Set(currentPath.split(pathSep).filter(Boolean).map(normalizePath))
+  const extraPaths: string[] = []
+  for (const dir of candidateDirs) {
+    const key = normalizePath(dir)
+    if (!key || known.has(key) || !existsSync(dir)) continue
+    known.add(key)
+    extraPaths.push(dir)
+  }
+  if (isWin) {
+    for (const key of Object.keys(env)) {
+      if (key.toUpperCase() === 'PATH' && key !== 'PATH') delete env[key]
+    }
+    env.PATH = currentPath
+  }
   if (extraPaths.length > 0) {
     env.PATH = `${extraPaths.join(pathSep)}${pathSep}${currentPath}`
   }
@@ -409,7 +467,7 @@ function resolveEnhancedEnv(userConfig: ExtensionConfig): NodeJS.ProcessEnv {
 }
 
 /**
- * Resolves the executable command and arguments for booting EveryWhere Harness.
+ * Resolves the executable command and arguments for booting Connect EveryWhere.
  */
 export function resolveHarnessCommand(
   config: ExtensionConfig,
@@ -433,7 +491,7 @@ export function resolveHarnessCommand(
 
   const nodeBin = findNodeBinary()
   const isWin = process.platform === 'win32'
-  const candidateBinNames = isWin ? ['ewh.cmd', 'dsh.cmd'] : ['ewh', 'dsh']
+  const candidateBinNames = isWin ? ['ewh.cmd', 'ewh.exe', 'dsh.cmd', 'dsh.exe'] : ['ewh', 'dsh']
 
   // 2. Extension private storage installation (isolated auto-install without sudo)
   if (storageRoot) {
@@ -485,7 +543,7 @@ export function resolveHarnessCommand(
 }
 
 /**
- * Resolves the source CLI command for a selected EveryWhere Harness checkout.
+ * Resolves the source CLI command for a selected Connect EveryWhere checkout.
  */
 export function resolveWorkspaceSourceCommand(
   projectPath: string,
@@ -493,7 +551,7 @@ export function resolveWorkspaceSourceCommand(
 ): { command: string; args: string[] } {
   const sourceBin = join(projectPath, 'apps', 'cli', 'src', 'bin.ts')
   if (!existsSync(sourceBin)) {
-    throw new Error(`The selected folder is not an EveryWhere Harness source checkout: ${sourceBin}`)
+    throw new Error(`The selected folder is not an Connect EveryWhere source checkout: ${sourceBin}`)
   }
 
   const args = ['--import', 'tsx/esm', sourceBin, '--profile', config.profile || 'web', '--no-open']
@@ -504,49 +562,22 @@ export function resolveWorkspaceSourceCommand(
 }
 
 /**
- * Checks if an installed EveryWhere Harness command is available on this system.
+ * Checks if an installed Connect EveryWhere command is available on this system.
  */
 export async function checkDshAvailable(
   config: ExtensionConfig,
   storageRoot?: string,
 ): Promise<boolean> {
-  // 1. Check explicit config
-  if (config.dshPath && config.dshPath.trim() !== '') {
-    return true
-  }
-
-  const isWin = process.platform === 'win32'
-  const candidateBinNames = isWin ? ['ewh.cmd', 'dsh.cmd'] : ['ewh', 'dsh']
-
-  // 2. Check private storage installation
-  if (storageRoot) {
-    for (const binName of candidateBinNames) {
-      const storageBin = join(storageRoot, 'node_modules', '.bin', binName)
-      if (existsSync(storageBin)) return true
-    }
-  }
-
-  // 3. Check direct candidate in node bin directory
-  const nodeBin = findNodeBinary()
-  if (nodeBin !== 'node') {
-    for (const binName of candidateBinNames) {
-      const directCandidate = join(dirname(nodeBin), binName)
-      if (existsSync(directCandidate)) return true
-    }
-  }
-
-  // 4. Check system PATH via `ewh --version` or `dsh --version`
-  const env = resolveEnhancedEnv(config)
-  for (const cmd of candidateBinNames) {
-    const ok = await new Promise<boolean>((res) => {
-      const child = spawnExecutable(cmd, ['--version'], { env, stdio: 'ignore' })
-      child.on('error', () => res(false))
-      child.on('close', code => res(code === 0))
+  const { command, args } = resolveHarnessCommand(config, storageRoot)
+  const prefix = args.slice(0, args.lastIndexOf('--profile'))
+  return new Promise<boolean>((resolve) => {
+    const child = spawnExecutable(command, [...prefix, '--version'], {
+      env: resolveEnhancedEnv(config), stdio: 'ignore', windowsHide: true,
     })
-    if (ok) return true
-  }
-
-  return false
+    const timer = setTimeout(() => { child.kill(); resolve(false) }, 10000)
+    child.once('error', () => { clearTimeout(timer); resolve(false) })
+    child.once('close', code => { clearTimeout(timer); resolve(code === 0) })
+  })
 }
 
 /**
@@ -706,7 +737,7 @@ function createIframeProxy(
 }
 
 /**
- * Manages the lifecycle of the EveryWhere Harness runtime process and Webview proxy.
+ * Manages the lifecycle of the Connect EveryWhere runtime process and Webview proxy.
  */
 export class DshProcessManager {
   private childProcess: ChildProcess | null = null
@@ -733,7 +764,7 @@ export class DshProcessManager {
       return
     }
 
-    // Check if an existing EveryWhere Harness service is already running on the system
+    // Check if an existing Connect EveryWhere service is already running on the system
     const existing = await this.findRunningDsh(this.config.port)
     if (existing) {
       try {
@@ -775,7 +806,7 @@ export class DshProcessManager {
   }
 
   /**
-   * Probes for an already running EveryWhere Harness backend on configured or standard ports.
+   * Probes for an already running Connect EveryWhere backend on configured or standard ports.
    */
   public async findRunningDsh(targetPort?: number): Promise<{ port: number; pid?: number } | undefined> {
     const candidatePorts = [targetPort ?? this.config.port, 3080, 3000].filter(
@@ -794,7 +825,7 @@ export class DshProcessManager {
   }
 
   /**
-   * Attaches the VS Code Webview proxy to an already running EveryWhere Harness instance.
+   * Attaches the VS Code Webview proxy to an already running Connect EveryWhere instance.
    */
   public async attachToRunningService(service: { port: number; pid?: number }): Promise<string> {
     const dshPort = service.port
@@ -842,39 +873,41 @@ export class DshProcessManager {
       const webviewUrl = `http://127.0.0.1:${proxyPort}/`
       this.backendPort = dshPort
       this.setStatus('running', { url: webviewUrl, port: dshPort, pid: service.pid })
-      this.outputChannel.appendLine(`[EveryWhere Harness] Backend ready at: ${rawDshUrl}`)
-      this.outputChannel.appendLine(`[EveryWhere Harness] Webview sidebar ready at: ${webviewUrl}`)
+      this.outputChannel.appendLine(`[Connect EveryWhere] Backend ready at: ${rawDshUrl}`)
+      this.outputChannel.appendLine(`[Connect EveryWhere] Webview sidebar ready at: ${webviewUrl}`)
       return webviewUrl
     } catch (proxyErr: unknown) {
       const msg = proxyErr instanceof Error ? proxyErr.message : String(proxyErr)
-      this.outputChannel.appendLine(`[EveryWhere Harness] Proxy start failed: ${msg}. Using raw URL.`)
+      this.outputChannel.appendLine(`[Connect EveryWhere] Proxy start failed: ${msg}. Using raw URL.`)
       this.backendPort = dshPort
       this.setStatus('running', { url: rawDshUrl, port: dshPort, pid: service.pid })
-      this.outputChannel.appendLine(`[EveryWhere Harness] Backend ready at: ${rawDshUrl}`)
+      this.outputChannel.appendLine(`[Connect EveryWhere] Backend ready at: ${rawDshUrl}`)
       return rawDshUrl
     }
   }
 
   /**
-   * Automatically installs EveryWhere Harness using npm.
-   * Tries global install first, falls back to isolated extension storage prefix if permissions fail.
+  * Runs the selected PowerShell installer or installs with npm.
    */
-  public async installHarness(): Promise<void> {
+  public async installHarness(script?: string): Promise<void> {
+    if (this.currentInfo.status === 'installing') return
     this.setStatus('installing')
     this.outputChannel.show(true)
     this.outputChannel.appendLine('=========================================')
-    this.outputChannel.appendLine('[EveryWhere Harness] Starting automated installation...')
+    this.outputChannel.appendLine('[Connect EveryWhere] Starting automated installation...')
     this.outputChannel.appendLine('=========================================')
 
-    const npmBin = findNpmBinary()
-    const env = resolveEnhancedEnv(this.config)
+    const installer = script ? (process.platform === 'win32'
+      ? join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+      : 'pwsh') : findNpmBinary()
+    const env = script ? process.env : resolveEnhancedEnv(this.config)
 
-    // Step 1: Try global installation
     const runInstall = (args: string[], desc: string): Promise<boolean> => {
       return new Promise<boolean>((res) => {
-        this.outputChannel.appendLine(`[EveryWhere Harness] Executing: ${npmBin} ${args.join(' ')}`)
-        const child = spawnExecutable(npmBin, args, {
+        this.outputChannel.appendLine(`[Connect EveryWhere] Executing: ${installer} ${args.join(' ')}`)
+        const child = spawnExecutable(installer, args, {
           env,
+          cwd: script ? dirname(script) : undefined,
           stdio: ['ignore', 'pipe', 'pipe'],
         })
 
@@ -883,10 +916,10 @@ export class DshProcessManager {
 
         child.on('close', (code) => {
           if (code === 0) {
-            this.outputChannel.appendLine(`[EveryWhere Harness] ${desc} succeeded!`)
+            this.outputChannel.appendLine(`[Connect EveryWhere] ${desc} succeeded!`)
             res(true)
           } else {
-            this.outputChannel.appendLine(`[EveryWhere Harness] ${desc} exited with code ${code}.`)
+            this.outputChannel.appendLine(`[Connect EveryWhere] ${desc} exited with code ${code}.`)
             res(false)
           }
         })
@@ -894,10 +927,22 @@ export class DshProcessManager {
       })
     }
 
+    if (script) {
+      const installed = await runInstall(['-NoProfile', '-NonInteractive', '-File', script], 'PowerShell')
+      if (installed && await this.isAvailable()) {
+        this.setStatus('stopped')
+        vscode.window.showInformationMessage('Connect EveryWhere instalado e verificado.')
+      } else {
+        this.setStatus('not_installed', { error: 'Falha no script ou na verificação do Harness.' })
+        vscode.window.showErrorMessage('Falha no script ou na verificação do Harness. Consulte a saída.')
+      }
+      return
+    }
+
     // The Harness plugin installer requires pnpm. Install it first on every platform.
     const pnpmReady = await runInstall(['install', '-g', 'pnpm'], 'Global install (pnpm)')
     if (!pnpmReady) {
-      this.outputChannel.appendLine('[EveryWhere Harness] Warning: pnpm could not be installed automatically. Continuing with Harness installation...')
+      this.outputChannel.appendLine('[Connect EveryWhere] Warning: pnpm could not be installed automatically. Continuing with Harness installation...')
     }
 
     // Step 1: Try global installation of @everywhere-harness/ewh, then legacy fallbacks
@@ -926,11 +971,11 @@ export class DshProcessManager {
       }
     }
 
-    if (success) {
+    if (success && await this.isAvailable()) {
       this.setStatus('stopped')
-      vscode.window.showInformationMessage('EveryWhere Harness installed successfully!')
+      vscode.window.showInformationMessage('Connect EveryWhere installed successfully!')
     } else {
-      const errMsg = 'Failed to install EveryWhere Harness. Please run "npm install -g @everywhere-harness/ewh" manually in terminal.'
+      const errMsg = 'Failed to install Connect EveryWhere. Please run "npm install -g @everywhere-harness/ewh" manually in terminal.'
       this.setStatus('not_installed', { error: errMsg })
       vscode.window.showErrorMessage(errMsg, 'View Logs').then((action) => {
         if (action === 'View Logs') {
@@ -941,7 +986,7 @@ export class DshProcessManager {
   }
 
   /**
-   * Start the EveryWhere Harness runtime and proxy.
+   * Start the Connect EveryWhere runtime and proxy.
    * Resolves when the authenticated web URL is ready to be embedded.
    */
   public async start(): Promise<string> {
@@ -952,14 +997,14 @@ export class DshProcessManager {
     const available = await this.isAvailable()
     if (!available) {
       this.setStatus('not_installed')
-      throw new Error('EveryWhere Harness is not installed. Please click "Instalar EveryWhere Harness" in the sidebar.')
+      throw new Error('Connect EveryWhere is not installed. Please click "Instalar Connect EveryWhere" in the sidebar.')
     }
 
-    // Check if an existing EveryWhere Harness service is already running
+    // Check if an existing Connect EveryWhere service is already running
     const existing = await this.findRunningDsh(this.config.port)
     if (existing) {
       this.outputChannel.appendLine(
-        `[EveryWhere Harness] Existing service detected on port ${existing.port}. Connecting to open instance...`,
+        `[Connect EveryWhere] Existing service detected on port ${existing.port}. Connecting to open instance...`,
       )
       return this.attachToRunningService(existing)
     }
@@ -998,7 +1043,7 @@ export class DshProcessManager {
             resolve(info.url)
           } else if (info.status === 'error' || info.status === 'not_installed') {
             disposable.dispose()
-            reject(new Error(info.error ?? 'Failed to start EveryWhere Harness'))
+            reject(new Error(info.error ?? 'Failed to start Connect EveryWhere'))
           }
         })
       })
@@ -1009,24 +1054,13 @@ export class DshProcessManager {
     const env = resolveEnhancedEnv(this.config)
 
     this.outputChannel.appendLine('=========================================')
-    this.outputChannel.appendLine('[EveryWhere Harness] Starting process...')
-    this.outputChannel.appendLine(`[EveryWhere Harness] Command: ${command} ${args.join(' ')}`)
-    this.outputChannel.appendLine(`[EveryWhere Harness] Working directory: ${cwd}`)
+    this.outputChannel.appendLine('[Connect EveryWhere] Starting process...')
+    this.outputChannel.appendLine(`[Connect EveryWhere] Command: ${command} ${args.join(' ')}`)
+    this.outputChannel.appendLine(`[Connect EveryWhere] Working directory: ${cwd}`)
     this.outputChannel.appendLine('=========================================')
 
     return new Promise<string>((resolve, reject) => {
       let isSettled = false
-
-      // 65-second startup timeout safeguard (30 extra seconds for slow startups)
-      const startupTimer = setTimeout(() => {
-        if (!isSettled) {
-          isSettled = true
-          const errMsg = 'Timeout waiting for EveryWhere Harness to start. Check output logs for details.'
-          this.outputChannel.appendLine(`[EveryWhere Harness] ERROR: ${errMsg}`)
-          this.setStatus('error', { error: errMsg })
-          reject(new Error(errMsg))
-        }
-      }, 65000)
 
       try {
         const child = spawnExecutable(command, args, {
@@ -1047,7 +1081,6 @@ export class DshProcessManager {
           const match = text.match(urlRegex)
           if (match && !isSettled) {
             isSettled = true
-            clearTimeout(startupTimer)
             const rawDshUrl = match[1]
 
             let dshPort = 3000
@@ -1073,7 +1106,7 @@ export class DshProcessManager {
                 }
               } catch (authFetchErr) {
                 this.outputChannel.appendLine(
-                  `[EveryWhere Harness] Warning during initial auth fetch: ${authFetchErr}`,
+                  `[Connect EveryWhere] Warning during initial auth fetch: ${authFetchErr}`,
                 )
               }
 
@@ -1085,16 +1118,16 @@ export class DshProcessManager {
               this.backendPort = dshPort
               this.setStatus('running', { url: webviewUrl, port: dshPort, pid: child.pid })
               saveLastSession(this.storageRoot, { rawUrl: rawDshUrl, port: dshPort, token })
-              this.outputChannel.appendLine(`[EveryWhere Harness] Backend ready at: ${rawDshUrl}`)
-              this.outputChannel.appendLine(`[EveryWhere Harness] Webview sidebar ready at: ${webviewUrl}`)
+              this.outputChannel.appendLine(`[Connect EveryWhere] Backend ready at: ${rawDshUrl}`)
+              this.outputChannel.appendLine(`[Connect EveryWhere] Webview sidebar ready at: ${webviewUrl}`)
               resolve(webviewUrl)
             } catch (proxyErr: unknown) {
               const msg = proxyErr instanceof Error ? proxyErr.message : String(proxyErr)
-              this.outputChannel.appendLine(`[EveryWhere Harness] Proxy start failed: ${msg}. Using raw URL.`)
+              this.outputChannel.appendLine(`[Connect EveryWhere] Proxy start failed: ${msg}. Using raw URL.`)
               this.backendPort = dshPort
               this.setStatus('running', { url: rawDshUrl, port: dshPort, pid: child.pid })
               saveLastSession(this.storageRoot, { rawUrl: rawDshUrl, port: dshPort, token })
-              this.outputChannel.appendLine(`[EveryWhere Harness] Backend ready at: ${rawDshUrl}`)
+              this.outputChannel.appendLine(`[Connect EveryWhere] Backend ready at: ${rawDshUrl}`)
               resolve(rawDshUrl)
             }
           }
@@ -1104,19 +1137,17 @@ export class DshProcessManager {
         child.stderr?.on('data', handleData)
 
         child.on('error', (err: Error) => {
-          this.outputChannel.appendLine(`[EveryWhere Harness] Process spawn error: ${err.message}`)
+          this.outputChannel.appendLine(`[Connect EveryWhere] Process spawn error: ${err.message}`)
           if (!isSettled) {
             isSettled = true
-            clearTimeout(startupTimer)
             this.setStatus('error', { error: err.message })
             reject(err)
           }
         })
 
         child.on('close', async (code: number | null, signal: string | null) => {
-          clearTimeout(startupTimer)
           this.outputChannel.appendLine(
-            `[EveryWhere Harness] Process exited (code: ${code}, signal: ${signal})`,
+            `[Connect EveryWhere] Process exited (code: ${code}, signal: ${signal})`,
           )
           this.childProcess = null
           this.closeProxy()
@@ -1126,12 +1157,12 @@ export class DshProcessManager {
           } else if (!isSettled) {
             isSettled = true
 
-            // When failing with exit code 1, check if EveryWhere Harness is already running
+            // When failing with exit code 1, check if Connect EveryWhere is already running
             if (code === 1) {
               const running = await this.findRunningDsh(this.config.port)
               if (running) {
                 this.outputChannel.appendLine(
-                  `[EveryWhere Harness] Process exited with code 1 because EveryWhere Harness is already running on port ${running.port}. Connecting to existing instance...`,
+                  `[Connect EveryWhere] Process exited with code 1 because Connect EveryWhere is already running on port ${running.port}. Connecting to existing instance...`,
                 )
                 try {
                   const attachedUrl = await this.attachToRunningService(running)
@@ -1139,14 +1170,14 @@ export class DshProcessManager {
                   return
                 } catch (attachErr: unknown) {
                   this.outputChannel.appendLine(
-                    `[EveryWhere Harness] Failed to attach to running service: ${attachErr}`,
+                    `[Connect EveryWhere] Failed to attach to running service: ${attachErr}`,
                   )
                 }
               }
 
               if (!isRetry) {
                 this.outputChannel.appendLine(
-                  '[EveryWhere Harness] Process exited with code 1 on initial connect. Stopping existing service/processes and restarting chat...',
+                  '[Connect EveryWhere] Process exited with code 1 on initial connect. Stopping existing service/processes and restarting chat...',
                 )
                 try {
                   await this.stop()
@@ -1157,7 +1188,7 @@ export class DshProcessManager {
                 } catch (retryErr: unknown) {
                   const retryMsg = retryErr instanceof Error ? retryErr.message : String(retryErr)
                   this.outputChannel.appendLine(
-                    `[EveryWhere Harness] Automatic restart after stop failed: ${retryMsg}`,
+                    `[Connect EveryWhere] Automatic restart after stop failed: ${retryMsg}`,
                   )
                   this.setStatus('error', { error: retryMsg, url: undefined, port: undefined, pid: undefined })
                   reject(new Error(retryMsg))
@@ -1166,7 +1197,7 @@ export class DshProcessManager {
               }
             }
 
-            const errMsg = `EveryWhere Harness exited with code ${code}`
+            const errMsg = `Connect EveryWhere exited with code ${code}`
             this.setStatus('error', { error: errMsg, url: undefined, port: undefined, pid: undefined })
             reject(new Error(errMsg))
           } else {
@@ -1174,9 +1205,8 @@ export class DshProcessManager {
           }
         })
       } catch (err: unknown) {
-        clearTimeout(startupTimer)
         const error = err instanceof Error ? err : new Error(String(err))
-        this.outputChannel.appendLine(`[EveryWhere Harness] Spawn exception: ${error.message}`)
+        this.outputChannel.appendLine(`[Connect EveryWhere] Spawn exception: ${error.message}`)
         this.setStatus('error', { error: error.message })
         if (!isSettled) {
           isSettled = true
@@ -1198,7 +1228,7 @@ export class DshProcessManager {
   }
 
   /**
-   * Stop the running EveryWhere Harness instance and proxy.
+   * Stop the running Connect EveryWhere instance and proxy.
    */
   public async stop(): Promise<void> {
     this.closeProxy()
@@ -1215,14 +1245,14 @@ export class DshProcessManager {
     }
 
     this.isStopping = true
-    this.outputChannel.appendLine('[EveryWhere Harness] Stopping process...')
+    this.outputChannel.appendLine('[Connect EveryWhere] Stopping process...')
 
     const child = this.childProcess
     await new Promise<void>((resolve) => {
       let resolved = false
       const timeout = setTimeout(() => {
         if (!resolved && this.childProcess) {
-          this.outputChannel.appendLine('[EveryWhere Harness] Forcing kill (SIGKILL)...')
+          this.outputChannel.appendLine('[Connect EveryWhere] Forcing kill (SIGKILL)...')
           try {
             child.kill('SIGKILL')
           } catch {

@@ -16,6 +16,8 @@ namespace Everywhere.ToolWindows
         public EverywhereToolWindowControl()
         {
             InitializeComponent();
+            var icon = Path.Combine(Path.GetDirectoryName(typeof(EverywhereToolWindowControl).Assembly.Location), "Resources", "Icon.png");
+            if (File.Exists(icon)) BrandIcon.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(icon));
             Loaded += EverywhereToolWindowControl_Loaded;
             DshManager.Instance.StatusChanged += DshManager_StatusChanged;
         }
@@ -138,7 +140,43 @@ namespace Everywhere.ToolWindows
 
         private async void BtnInstall_Click(object sender, RoutedEventArgs e)
         {
-            await DshManager.Instance.InstallHarnessAsync();
+            string? script = null;
+            if (sender == BtnScript)
+            {
+                var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var dialog = new Microsoft.Win32.OpenFileDialog { InitialDirectory = home, Filter = "PowerShell|*.ps1" };
+                if (dialog.ShowDialog() != true) return;
+                script = Path.GetFullPath(dialog.FileName);
+                if (!IsUserScript(script, home))
+                {
+                    MessageBox.Show("Selecione um .ps1 na pasta do usuário, sem links simbólicos.");
+                    return;
+                }
+                if (MessageBox.Show($"Executar este script?\n{script}", "PowerShell", MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            }
+            BtnInstall.IsEnabled = BtnOverlayInstall.IsEnabled = BtnScript.IsEnabled = false;
+            try
+            {
+                if (await DshManager.Instance.InstallHarnessAsync(script)) UpdateUI(DshManager.Instance.Status == HarnessStatus.Running ? HarnessStatus.Running : HarnessStatus.Stopped);
+                else
+                {
+                    TxtOverlayError.Text = "Falha na instalação ou na verificação do Harness. Consulte a saída.";
+                    TxtOverlayError.Visibility = Visibility.Visible;
+                }
+            }
+            finally { BtnInstall.IsEnabled = BtnOverlayInstall.IsEnabled = BtnScript.IsEnabled = true; }
+        }
+
+        private static bool IsUserScript(string script, string home)
+        {
+            if (!File.Exists(script) || !script.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+                || !script.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
+            for (var path = script; path.Length > home.Length; path = Path.GetDirectoryName(path))
+            {
+                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return false;
+            }
+            return true;
         }
 
         private async void BtnStop_Click(object sender, RoutedEventArgs e)

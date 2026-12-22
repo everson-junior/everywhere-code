@@ -73,15 +73,29 @@ class DshManagerService(private val project: Project) {
     fun getLogs(): List<String> = synchronized(logBuffer) { logBuffer.toList() }
 
     fun isHarnessAvailable(customPath: String = EverywhereSettingsState.instance.customDshPath): Boolean {
-        if (customPath.isNotBlank() && File(customPath).isFile) return true
+        return verifyVersion(findDshExecutable(customPath))
+    }
 
-        val executable = findDshExecutable("")
-        if (File(executable).isFile) return true
-
-        return !(executable.equals("ewh", ignoreCase = true)
-                || executable.equals("ewh.cmd", ignoreCase = true)
-                || executable.equals("dsh", ignoreCase = true)
-                || executable.equals("dsh.cmd", ignoreCase = true))
+    private fun verifyVersion(executable: String): Boolean {
+        val builder = if (SystemInfo.isWindows && File(executable).extension.lowercase() in listOf("cmd", "bat")) {
+            ProcessBuilder("cmd.exe", "/d", "/s", "/c", buildWindowsCommand(executable, listOf("--version")))
+        } else ProcessBuilder(executable, "--version")
+        return try {
+            val probe = builder.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+            try {
+                probe.waitFor(10, TimeUnit.SECONDS) && probe.exitValue() == 0
+            } finally {
+                if (probe.isAlive) {
+                    probe.descendants().forEach { it.destroyForcibly() }
+                    probe.destroyForcibly()
+                }
+            }
+        } catch (ex: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        } catch (ex: java.io.IOException) {
+            false
+        }
     }
 
     fun checkAvailability(onComplete: (Boolean) -> Unit) {
@@ -92,7 +106,7 @@ class DshManagerService(private val project: Project) {
             ApplicationManager.getApplication().invokeLater {
                 setStatus(
                     if (available) HarnessStatus.STOPPED else HarnessStatus.NOT_INSTALLED,
-                    error = if (available) null else "EveryWhere Code runtime não encontrado. Instale para continuar."
+                    error = if (available) null else "Connect EveryWhere runtime não encontrado. Instale para continuar."
                 )
                 onComplete(available)
             }
@@ -136,29 +150,35 @@ class DshManagerService(private val project: Project) {
             listOf(npmExecutable) + arguments
         }
         appendLog("Executing: $npmExecutable ${arguments.joinToString(" ")}")
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
+        return runInstaller(ProcessBuilder(command))
+    }
+
+    private fun runInstaller(builder: ProcessBuilder): Int {
+        val process = builder.redirectErrorStream(true).start()
         process.inputStream.bufferedReader().useLines { lines -> lines.forEach(::appendLog) }
         return process.waitFor()
     }
 
-    fun installHarness() {
+    fun installHarness(script: File? = null) {
         if (!isInstalling.compareAndSet(false, true)) return
         setStatus(HarnessStatus.INSTALLING)
 
         Thread {
             try {
-                val npmExecutable = findNpmExecutable()
-                appendLog("Installing pnpm (required by the Harness plugin installer)...")
-                val pnpmExitCode = runNpmInstall(npmExecutable, "pnpm")
-                if (pnpmExitCode != 0) {
-                    appendLog("Warning: pnpm installation exited with code $pnpmExitCode. Continuing...")
+                val exitCode = if (script != null) {
+                    val shell = if (SystemInfo.isWindows) "powershell.exe" else "pwsh"
+                    runInstaller(ProcessBuilder(shell, "-NoProfile", "-NonInteractive", "-File", script.path)
+                        .directory(script.parentFile))
+                } else {
+                    val npmExecutable = findNpmExecutable()
+                    if (runNpmInstall(npmExecutable, "pnpm") != 0) {
+                        appendLog("Warning: pnpm installation failed. Continuing...")
+                    }
+                    runNpmInstall(npmExecutable, "@everywhere-harness/ewh")
                 }
-
-                appendLog("Installing @everywhere-harness/ewh with npm...")
-                val exitCode = runNpmInstall(npmExecutable, "@everywhere-harness/ewh")
                 val available = exitCode == 0 && isHarnessAvailable()
                 val message = if (available) {
-                    "EveryWhere Code installed successfully."
+                    "Connect EveryWhere installed successfully."
                 } else {
                     "Installation could not be verified. Run `npm install -g @everywhere-harness/ewh` in a terminal."
                 }
@@ -171,7 +191,7 @@ class DshManagerService(private val project: Project) {
                 ApplicationManager.getApplication().invokeLater {
                     NotificationGroupManager.getInstance()
                         .getNotificationGroup("Everywhere Notification Group")
-                        .createNotification("EveryWhere Code", message, type)
+                        .createNotification("Connect EveryWhere", message, type)
                         .notify(project)
                 }
             } catch (error: Exception) {
@@ -181,14 +201,14 @@ class DshManagerService(private val project: Project) {
                 ApplicationManager.getApplication().invokeLater {
                     NotificationGroupManager.getInstance()
                         .getNotificationGroup("Everywhere Notification Group")
-                        .createNotification("EveryWhere Code", message, NotificationType.ERROR)
+                        .createNotification("Connect EveryWhere", message, NotificationType.ERROR)
                         .notify(project)
                 }
             } finally {
                 isInstalling.set(false)
             }
         }.apply {
-            name = "EveryWhere Code installer"
+            name = "Connect EveryWhere installer"
             isDaemon = true
             start()
         }
@@ -335,14 +355,6 @@ class DshManagerService(private val project: Project) {
             return
         }
 
-        if (!isHarnessAvailable(settings.customDshPath)) {
-            setStatus(
-                HarnessStatus.NOT_INSTALLED,
-                error = "EveryWhere Code runtime não encontrado. Instale `@everywhere-harness/ewh` para continuar."
-            )
-            return
-        }
-
         setStatus(HarnessStatus.STARTING)
         appendLog("Iniciando EveryWhere Harness runtime...")
 
@@ -371,6 +383,12 @@ class DshManagerService(private val project: Project) {
 
         Thread {
             try {
+                val available = verifyVersion(executable)
+                if (status != HarnessStatus.STARTING) return@Thread
+                if (!available) {
+                    setStatus(HarnessStatus.NOT_INSTALLED, error = "Falha ao verificar ewh/dsh --version.")
+                    return@Thread
+                }
                 val processBuilder = ProcessBuilder(cmdList)
                 processBuilder.directory(File(workingDir))
 
@@ -493,19 +511,6 @@ class DshManagerService(private val project: Project) {
                 }
                 healthCheckThread.isDaemon = true
                 healthCheckThread.start()
-
-                // 4. Timeout watchdog thread (30 seconds)
-                val timeoutWatchdog = Thread {
-                    Thread.sleep(30000)
-                    if (!urlFound.get() && status == HarnessStatus.STARTING && process.isAlive) {
-                        val errMsg = "Tempo limite excedido (30s) aguardando o EveryWhere Harness responder. Verifique se o executável 'ewh' ou 'dsh' funciona no terminal."
-                        appendLog(errMsg)
-                        setStatus(HarnessStatus.ERROR, error = errMsg)
-                        notifyError(errMsg)
-                    }
-                }
-                timeoutWatchdog.isDaemon = true
-                timeoutWatchdog.start()
 
                 val exitCode = process.waitFor()
                 appendLog("Processo EveryWhere Harness finalizado com código $exitCode.")

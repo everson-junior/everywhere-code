@@ -5,7 +5,7 @@ import { ExtensionConfig, HarnessInfo } from './types.ts'
 /**
  * Generates the HTML content for the Webview based on current Harness status.
  */
-function getHtmlForStatus(info: HarnessInfo): string {
+function getHtmlForStatus(info: HarnessInfo, webview: vscode.Webview, extensionUri: vscode.Uri): string {
   const nonce = getNonce()
 
   if (info.status === 'running' && info.url) {
@@ -229,9 +229,9 @@ function getHtmlForStatus(info: HarnessInfo): string {
 </head>
 <body>
   <div class="card">
-    <h2>Instalando EveryWhere Harness...</h2>
+    <h2>Instalando Connect EveryWhere...</h2>
     <div class="spinner"></div>
-    <p>Executando o setup do EveryWhere Harness no background. Acompanhe os detalhes no terminal de saída.</p>
+    <p>Executando o setup do Connect EveryWhere no background. Acompanhe os detalhes no terminal de saída.</p>
     <button class="btn secondary" id="btn-logs">📋 Ver Logs da Instalação</button>
   </div>
   <script nonce="${nonce}">
@@ -245,27 +245,25 @@ function getHtmlForStatus(info: HarnessInfo): string {
   }
 
   if (info.status === 'not_installed') {
+    const icon = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'assets', 'icon', 'icon.png'))
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource}; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>${commonStyles}</style>
 </head>
 <body>
   <div class="card">
-    <div class="install-icon">⚡</div>
-    <h2>EveryWhere Harness Não Encontrado</h2>
+    <div class="install-icon"><img src="${icon}" width="64" height="64" alt=""></div>
+    <h2>Connect EveryWhere indisponível</h2>
     ${info.error ? `<div class="error-box">${info.error}</div>` : ''}
-    <p>O comando <code>ewh</code> (ou <code>dsh</code>) não está instalado no seu sistema. Escolha como deseja instalar:</p>
+    <p>Não foi possível verificar a versão de <code>ewh</code> ou <code>dsh</code>. Confira o caminho ou escolha um instalador.</p>
 
     <button class="btn primary" id="btn-auto-install">
-      ⚡ Instalar EveryWhere Harness Automaticamente
+      Instalar com npm ou PowerShell (.ps1)
     </button>
-    <div class="note" style="text-align:center; font-size:10px;">
-      Instalação limpa e transparente no background
-    </div>
 
     <div class="divider">OU INSTALAR MANUALMENTE NO TERMINAL</div>
 
@@ -333,7 +331,7 @@ function getHtmlForStatus(info: HarnessInfo): string {
 </head>
 <body>
   <div class="card">
-    <h2>Starting EveryWhere Harness...</h2>
+    <h2>Starting Connect EveryWhere...</h2>
     <div class="spinner"></div>
     <p>Authenticating and loading workspace chat...</p>
     <button class="btn secondary" id="btn-logs">View Logs</button>
@@ -382,19 +380,21 @@ function getHtmlForStatus(info: HarnessInfo): string {
   }
 
   // 'stopped'
+  const icon = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'assets', 'icon', 'icon.png'))
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource}; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>${commonStyles}</style>
 </head>
 <body>
   <div class="card">
-    <h2>EveryWhere Harness</h2>
-    <p>Autonomous AI agent running directly in your sidebar.</p>
-    <button class="btn primary" id="btn-start">▶ Start EveryWhere Harness</button>
+    <div class="install-icon"><img src="${icon}" width="64" height="64" alt=""></div>
+    <h2>Connect EveryWhere</h2>
+    <p>Connect EveryWhere Autonomous AI Agent</p>
+    <button class="btn primary" id="btn-start">▶ Iniciar Connect EveryWhere</button>
     <button class="btn secondary" id="btn-open-editor">📑 Open in Editor Tab</button>
     <button class="btn secondary" id="btn-logs">📋 View Logs</button>
   </div>
@@ -424,7 +424,7 @@ function getNonce(): string {
 }
 
 /**
- * Webview View Provider for embedding EveryWhere Harness in the sidebar.
+ * Webview View Provider for embedding Connect EveryWhere in the sidebar.
  */
 export class EveryWhereHarnessViewProvider implements vscode.WebviewViewProvider {
   public static readonly viewType = 'everywhere.harnessView'
@@ -502,7 +502,7 @@ export class EveryWhereHarnessViewProvider implements vscode.WebviewViewProvider
       this.updateWebviewContent(this.dshManager.info)
       if (this.config.autoStart && this.dshManager.info.status === 'stopped') {
         this.dshManager.start().catch((err: Error) => {
-          vscode.window.showErrorMessage(`EveryWhere Harness: ${err.message}`)
+          vscode.window.showErrorMessage(`Connect EveryWhere: ${err.message}`)
         })
       }
     })
@@ -510,13 +510,13 @@ export class EveryWhereHarnessViewProvider implements vscode.WebviewViewProvider
 
   private updateWebviewContent(info: HarnessInfo): void {
     if (this.view) {
-      this.view.webview.html = getHtmlForStatus(info)
+      this.view.webview.html = getHtmlForStatus(info, this.view.webview, this.extensionUri)
     }
   }
 }
 
 /**
- * Opens EveryWhere Harness inside a dedicated VS Code Editor Tab.
+ * Opens Connect EveryWhere inside a dedicated VS Code Editor Tab.
  */
 export function openHarnessInEditorTab(
   context: vscode.ExtensionContext,
@@ -524,7 +524,7 @@ export function openHarnessInEditorTab(
 ): vscode.WebviewPanel {
   const panel = vscode.window.createWebviewPanel(
     'everywhereHarnessEditorTab',
-    'EveryWhere Harness',
+    'Connect EveryWhere',
     vscode.ViewColumn.Active,
     {
       enableScripts: true,
@@ -535,7 +535,7 @@ export function openHarnessInEditorTab(
   )
 
   const update = (info: HarnessInfo) => {
-    panel.webview.html = getHtmlForStatus(info)
+    panel.webview.html = getHtmlForStatus(info, panel.webview, context.extensionUri)
   }
 
   panel.webview.onDidReceiveMessage(async (data: { command: string; text?: string }) => {
@@ -580,7 +580,7 @@ export function openHarnessInEditorTab(
 
   if (dshManager.info.status === 'stopped') {
     dshManager.start().catch((err: Error) => {
-      vscode.window.showErrorMessage(`EveryWhere Harness: ${err.message}`)
+      vscode.window.showErrorMessage(`Connect EveryWhere: ${err.message}`)
     })
   }
 

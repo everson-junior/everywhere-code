@@ -10,7 +10,7 @@ namespace Everywhere.ToolWindows
     {
         public EverywhereToolWindow() : base(null)
         {
-            Caption = "EveryWhere Code";
+            Caption = "Connect EveryWhere";
             Content = new EverywhereToolWindowControl();
         }
     }

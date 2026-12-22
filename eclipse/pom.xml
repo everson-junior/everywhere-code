@@ -16,7 +16,7 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>eclipse-plugin</packaging>
 
-    <name>EveryWhere Code for Eclipse</name>
+    <name>Connect EveryWhere for Eclipse</name>
     <description>Plugin para Eclipse IDE integrando o EveryWhere Harness runtime</description>
 
     <properties>

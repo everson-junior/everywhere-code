@@ -1,5 +1,48 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
+import { EventEmitter } from 'node:events'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'node:path'
+import { buildSync } from 'esbuild'
+
+describe('EveryWhere Harness - local installer', () => {
+  const require = createRequire(import.meta.url)
+  const bundle = buildSync({
+    entryPoints: [fileURLToPath(new URL('../src/dshManager.ts', import.meta.url))],
+    bundle: true, write: false, platform: 'node', external: ['vscode'],
+  }).outputFiles[0].text
+
+  for (const [scriptExit, probeExit, expected] of [[0, 0, 'stopped'], [0, 1, 'not_installed'], [1, 0, 'not_installed']]) {
+    it(`checks script exit ${scriptExit} and CLI exit ${probeExit}`, async () => {
+      const calls = []
+      const api = {}
+      const spawn = (command, args, options) => {
+        calls.push({ command, args, options })
+        const child = new EventEmitter()
+        queueMicrotask(() => child.emit('close', calls.length === 1 ? scriptExit : probeExit))
+        return child
+      }
+      new Function('module', 'require', bundle)(api, name => {
+        if (name === 'vscode') return { window: { showInformationMessage() {}, showErrorMessage() {} } }
+        if (name === 'node:child_process') return { ...require(name), spawn }
+        return require(name)
+      })
+      const manager = Object.assign(Object.create(api.exports.DshProcessManager.prototype), {
+        currentInfo: { status: 'not_installed' }, config: { dshPath: 'dsh', profile: 'web', port: 0 },
+        outputChannel: { show() {}, appendLine() {} }, _onStatusChanged: { fire() {} },
+      })
+      const script = resolve('Local scripts', 'install & verify.ps1')
+      await manager.installHarness(script)
+      assert.strictEqual(manager.info.status, expected)
+      assert.strictEqual(calls.length, scriptExit === 0 ? 2 : 1)
+      assert.match(calls[0].command, /powershell\.exe$|^pwsh$/i)
+      assert.deepStrictEqual(calls[0].args, ['-NoProfile', '-NonInteractive', '-File', script])
+      assert.strictEqual(calls[0].options.cwd, dirname(script))
+      if (scriptExit === 0) assert.deepStrictEqual(calls[1].args, ['--version'])
+    })
+  }
+})
 
 describe('EveryWhere Harness VS Code Extension - Runtime URL Parsing', () => {
   const urlRegex = /(?:ewh|dsh)\s+web:\s+(https?:\/\/[^\s\)]+)/i
