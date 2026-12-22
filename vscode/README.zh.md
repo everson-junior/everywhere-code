@@ -1,8 +1,8 @@
-# EveryWhere Harness for Visual Studio Code
+# Connect EveryWhere for Visual Studio Code
 
 [English](README.md) | 中文
 
-EveryWhere Harness 是专为 Visual Studio Code 打造的 AI 编码助手和自主 Agent 扩展，集成了 **EveryWhere Harness** 自主智能体运行时。
+Connect EveryWhere 是专为 Visual Studio Code 打造的 AI 编码助手和自主 Agent 扩展，集成了 **Connect EveryWhere** 自主智能体运行时。
 
 ---
 
@@ -15,7 +15,7 @@ EveryWhere Harness 是专为 Visual Studio Code 打造的 AI 编码助手和自�
 
 ### 2. 双模式运行引擎
 - **直接 API 模式**：通过 API 实现实时流式传输。
-- **自主 Agent 模式（EveryWhere Harness）**：接入本地 `ewh` / `dsh` CLI，支持文件检索、跨文件编辑与命令执行等自主工作流。
+- **自主 Agent 模式（Connect EveryWhere）**：接入本地 `ewh` / `dsh` CLI，支持文件检索、跨文件编辑与命令执行等自主工作流。
 
 ---
 

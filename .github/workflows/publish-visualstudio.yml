@@ -1,11 +1,8 @@
 name: Publish Visual Studio Extension
 
+# Publicação automática de tags/releases fica em release.yml (job VS 2022).
+# Este workflow permanece apenas para publicação manual (workflow_dispatch).
 on:
-  release:
-    types: [published]
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       version:
