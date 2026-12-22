@@ -42,12 +42,24 @@ With EveryWhere, intelligent AI models gain supervised access to your real proje
 
 ### 🧩 Available Extensions
 
+Connect EveryWhere is available on the marketplace of each IDE:
+
 | IDE | Technology | Distribution | Documentation |
 |---|---|---|---|
-| **VS Code** | TypeScript, Webview | Visual Studio Marketplace (`.vsix`) | [VS Code README](./vscode/README.md) |
+| **VS Code** | TypeScript, Webview | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=everson-junior.everywhere) (`.vsix`) | [VS Code README](./vscode/README.md) |
 | **Visual Studio 2022** | C#, WPF, Microsoft Edge WebView2 | Visual Studio Marketplace (`.vsix`) | [Visual Studio README](./visualstudio/README.md) |
 | **IntelliJ IDEA** | Kotlin, Gradle, JCEF Chromium | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/35191) (Plugin #35191) | [IntelliJ README](./intellij/README.md) |
 | **Eclipse IDE** | Java 17+, OSGi Tycho, SWT Browser | [Eclipse Marketplace](https://marketplace.eclipse.org/content/everywhere-deepseek-harness) (p2 Site) | [Eclipse README](./eclipse/README.md) |
+
+### 🖼️ Screenshots
+
+![Connect EveryWhere - Captura 1](./assets/Captura%20de%20tela%202026-12-22%20145712.png)
+
+![Connect EveryWhere - Captura 2](./assets/Captura%20de%20tela%202026-12-22%20145812.png)
+
+![Connect EveryWhere - Captura 3](./assets/Captura%20de%20tela%202026-12-22%20145824.png)
+
+![Connect EveryWhere - Captura 4](./assets/Captura%20de%20tela%202026-12-22%20150032.png)
 
 <br/>
 
@@ -84,9 +96,11 @@ Com isso, os modelos ganham acesso supervisionado ao contexto real do projeto: e
 
 ### 🧩 Extensões Disponíveis
 
+O Connect EveryWhere está disponível no marketplace de cada IDE:
+
 | IDE | Tecnologia | Distribuição | Documentação |
 |---|---|---|---|
-| **VS Code** | TypeScript, Webview | Visual Studio Marketplace (`.vsix`) | [README do VS Code](./vscode/README.md) |
+| **VS Code** | TypeScript, Webview | [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=everson-junior.everywhere) (`.vsix`) | [README do VS Code](./vscode/README.md) |
 | **Visual Studio 2022** | C#, WPF, Microsoft Edge WebView2 | Visual Studio Marketplace (`.vsix`) | [README do Visual Studio](./visualstudio/README.md) |
 | **IntelliJ IDEA** | Kotlin, Gradle, JCEF Chromium | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/35191) (Plugin #35191) | [README do IntelliJ](./intellij/README.md) |
 | **Eclipse IDE** | Java 17+, OSGi PDE, SWT Browser | Plugin Eclipse (`.jar`) | [README do Eclipse](./eclipse/README.md) |
