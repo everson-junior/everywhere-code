@@ -4,6 +4,7 @@ Validador de integridade pré-commit e pré-release para o Everywhere-DeepSeek-H
 Verifica se todas as regras e contratos dos 4 targets de IDE estão atendidos.
 """
 import os
+import re
 import sys
 import json
 from pathlib import Path
@@ -59,6 +60,27 @@ def check_workflow():
     if "eclipse/repository/target/repository" in wf:
         sys.exit("❌ ERRO [CI/CD]: .github/workflows/release.yml ainda faz referência ao caminho inválido eclipse/repository/target/repository")
 
+    engine_guard = "!startsWith(github.event.release.tag_name, 'engine-')"
+    for job in ("get-version", "build-embarcadero"):
+        match = re.search(rf"^  {job}:\n(.*?)(?=^  [\w-]+:\n|\Z)", wf, re.M | re.S)
+        if not match or not re.search(rf"^    if:.*{re.escape(engine_guard)}", match.group(1), re.M):
+            sys.exit(f"❌ ERRO [CI/CD]: job {job} em release.yml precisa ignorar releases engine-*")
+
+def check_engine_workflow():
+    wf_file = ROOT / ".github" / "workflows" / "publish-engine.yml"
+    if not wf_file.exists():
+        return
+    wf = wf_file.read_text(encoding="utf-8")
+    for contract in ("workflow_dispatch:", "environment: azure-feed", "--latest=false",
+                     "engine-current", "scripts/mirror-engine.mjs"):
+        if contract not in wf:
+            sys.exit(f"❌ ERRO [Engine]: contrato ausente em publish-engine.yml: {contract}")
+    for forbidden in ("pull_request", "push:", "--latest\n", "--latest "):
+        if forbidden in wf:
+            sys.exit(f"❌ ERRO [Engine]: publish-engine.yml não pode conter '{forbidden.strip()}'")
+    if not (ROOT / "scripts" / "mirror-engine.mjs").is_file():
+        sys.exit("❌ ERRO [Engine]: scripts/mirror-engine.mjs ausente")
+
 def check_vscode():
     pkg_file = ROOT / "vscode" / "package.json"
     if not pkg_file.exists():
@@ -91,6 +113,7 @@ def main():
     print("🔍 Executando validação pré-release do Everywhere-DeepSeek-Harness...")
     check_eclipse()
     check_workflow()
+    check_engine_workflow()
     check_vscode()
     check_embarcadero()
     print("✅ Todas as validações pré-commit/release passaram com sucesso!")
