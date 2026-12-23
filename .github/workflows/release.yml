@@ -32,8 +32,6 @@ jobs:
   # -------------------------------------------------------------
   get-version:
     name: Resolve Release Version
-    # Engine mirror releases (engine-*) are published by publish-engine.yml and must not build plugins.
-    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'engine-')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -539,7 +537,7 @@ jobs:
   # Licensed RAD Studio builds are opt-in; other IDE jobs remain independent.
   build-embarcadero:
     name: Build RAD Studio BPL (licensed runner)
-    if: vars.RADSTUDIO_CI_ENABLED == 'true' && (github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'engine-'))
+    if: vars.RADSTUDIO_CI_ENABLED == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/build-embarcadero.yml
