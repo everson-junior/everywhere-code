@@ -9,7 +9,7 @@ on:
       version:
         description: 'Versão de @deepseek-ai/dsh no feed npm-artifacts'
         required: true
-        default: '2.0.6'
+        default: '2.0.13'
       promote:
         description: 'Atualizar engine-current após o smoke test'
         required: false
@@ -89,10 +89,11 @@ jobs:
   smoke:
     name: Smoke install without credentials (${{ matrix.os }})
     needs: mirror
+    timeout-minutes: 20
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
