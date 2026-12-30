@@ -1,6 +1,5 @@
 <div align="center">
 
-<img src="./assets/everdock-banner.jpg" alt="EveryWhere Harness - Conectando suas IDEs ao EveryWhere" width="100%" />
 
 # EveryWhere Harness 🌐⚡
 
