@@ -16,6 +16,12 @@
             <li><b>Quick Action Toolbar</b>: Instant Start, Stop, Restart, Reload, External Browser, and Settings shortcuts.</li>
             <li><b>Full Customization</b>: Custom executable paths, EveryWhere API Key, Base URL, ports, and execution profiles (<code>web</code>, <code>headless</code>, <code>tui</code>).</li>
         </ul>
+
+        <h3>Novidades da 1.4.0:</h3>
+        <ul>
+            <li><b>Live Coding</b>: quando um arquivo do projeto muda no disco fora do editor (agente DSH, scripts, git), o IntelliJ abre o arquivo sem roubar o foco e revela o trecho alterado com uma animação de digitação. Ligue/desligue, pule a animação ou recarregue o estado em <i>Tools &gt; Connect EveryWhere</i> ou pelo item <i>Live Coding</i> da barra de status.</li>
+            <li><b>Pasta do projeto como Workspace do DSH</b>: a página do DSH recebe a pasta do projeto aberto (<code>dsh-ide-folder</code>); com o plugin <code>@local/dsh-ide-sync</code> no perfil do DSH, ela vira um Workspace e a última conversa dele é aberta.</li>
+        </ul>
     ]]></description>
 
     <!-- Product and plugin compatibility requirements -->
@@ -36,6 +42,12 @@
                                  displayName="Connect EveryWhere"/>
 
         <notificationGroup id="Everywhere Notification Group" displayType="BALLOON"/>
+
+        <!-- Live Coding -->
+        <postStartupActivity implementation="com.deepseek.everywhere.livecoding.LiveCodingStartupActivity"/>
+        <statusBarWidgetFactory id="ConnectEverywhere.LiveCoding"
+                                implementation="com.deepseek.everywhere.livecoding.LiveCodingStatusBarWidgetFactory"
+                                order="first"/>
     </extensions>
 
     <actions>
@@ -62,6 +74,19 @@
                     class="com.deepseek.everywhere.action.OpenSettingsAction"
                     text="Configurações do Everywhere"
                     description="Abre as preferências do Everywhere"/>
+            <separator/>
+            <action id="Everywhere.LiveCoding.Toggle"
+                    class="com.deepseek.everywhere.livecoding.LiveCodingToggleAction"
+                    text="Live Coding: Ligar/Desligar"
+                    description="Liga ou desliga a animação de arquivos alterados fora do editor"/>
+            <action id="Everywhere.LiveCoding.Skip"
+                    class="com.deepseek.everywhere.livecoding.LiveCodingSkipAction"
+                    text="Live Coding: Pular animação"
+                    description="Revela de uma vez o restante da animação atual"/>
+            <action id="Everywhere.LiveCoding.RebuildCache"
+                    class="com.deepseek.everywhere.livecoding.LiveCodingRebuildCacheAction"
+                    text="Live Coding: Recarregar estado"
+                    description="Relê os arquivos do projeto usados como base das animações"/>
         </group>
     </actions>
 </idea-plugin>

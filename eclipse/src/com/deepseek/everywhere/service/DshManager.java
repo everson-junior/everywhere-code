@@ -108,14 +108,22 @@ public class DshManager {
                     ISelection selection = page.getSelection();
                     if (selection instanceof IStructuredSelection) {
                         Object first = ((IStructuredSelection) selection).getFirstElement();
-                        if (first instanceof IResource) {
-                            IProject proj = ((IResource) first).getProject();
+                        // Adapters cobre elementos que não são IResource diretamente (ex.: IJavaProject).
+                        IResource resource = org.eclipse.core.runtime.Adapters.adapt(first, IResource.class);
+                        if (resource != null) {
+                            IProject proj = resource.getProject();
                             if (proj != null && proj.getLocation() != null) {
                                 return proj.getLocation().toFile().getAbsolutePath();
                             }
                         }
                     }
                 }
+            }
+
+            // 1b. Projeto da última seleção ou editor ativo (a view do DSH em foco não tem seleção).
+            IProject remembered = WorkspaceFolderTracker.getLastProject();
+            if (remembered != null) {
+                return remembered.getLocation().toFile().getAbsolutePath();
             }
 
             // 2. Tentar primeiro projeto aberto no workspace

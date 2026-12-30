@@ -12,6 +12,9 @@ import com.deepseek.everywhere.model.HarnessStatus;
 import com.deepseek.everywhere.model.HarnessStatusListener;
 import com.deepseek.everywhere.preferences.PreferenceConstants;
 import com.deepseek.everywhere.service.DshManager;
+import com.deepseek.everywhere.service.DshUrls;
+import com.deepseek.everywhere.service.WorkspaceFolderTracker;
+import java.util.function.Consumer;
 import org.eclipse.jface.action.IToolBarManager;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.widgets.FileDialog;
@@ -63,6 +66,9 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
     private Font subtitleFont;
     private Font boldFont;
 
+    /** Contrato 2: reage à troca da pasta (projeto selecionado) sem recarregar a página. */
+    private final Consumer<String> folderListener = this::onFolderChanged;
+
     @Override
     public void createPartControl(Composite parent) {
         Display display = parent.getDisplay();
@@ -84,6 +90,8 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
         createActions();
         contributeToActionBars();
 
+        WorkspaceFolderTracker.getInstance().install();
+        WorkspaceFolderTracker.getInstance().addListener(folderListener);
         DshManager.getInstance().addListener(this);
 
         IPreferenceStore store = Activator.getDefault().getPreferenceStore();
@@ -220,7 +228,7 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
             if (browser != null && !browser.isDisposed()) {
                 String url = DshManager.getInstance().getActiveUrl();
                 if (url != null && !url.isEmpty()) {
-                    browser.setUrl(url);
+                    browser.setUrl(withFolder(url));
                 } else {
                     browser.refresh();
                 }
@@ -328,7 +336,7 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
             // Alternância de páginas na StackLayout
             if (status == HarnessStatus.RUNNING && url != null && !url.isEmpty()) {
                 if (browser != null && !browser.isDisposed()) {
-                    browser.setUrl(url);
+                    browser.setUrl(withFolder(url));
                 }
                 stackLayout.topControl = browserComposite;
             } else {
@@ -336,6 +344,21 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
             }
             mainContainer.layout(true, true);
         });
+    }
+
+    /** URL da página do DSH com {@code dsh-ide-folder=<pasta do projeto>} (UNIFIED.md, contrato 2). */
+    private static String withFolder(String url) {
+        return DshUrls.withFolder(url, DshManager.getInstance().resolveWorkspaceDirectory());
+    }
+
+    private void onFolderChanged(String folder) {
+        if (mainContainer == null || mainContainer.isDisposed()) return;
+        if (workspaceLabel != null && !workspaceLabel.isDisposed()) {
+            workspaceLabel.setText("📁 Workspace: " + folder);
+        }
+        if (browser != null && !browser.isDisposed() && stackLayout.topControl == browserComposite) {
+            browser.execute(DshUrls.setFolderScript(folder));
+        }
     }
 
     private void chooseInstaller() {
@@ -384,6 +407,7 @@ public class EverywhereView extends ViewPart implements HarnessStatusListener {
     @Override
     public void dispose() {
         DshManager.getInstance().removeListener(this);
+        WorkspaceFolderTracker.getInstance().removeListener(folderListener);
         if (titleFont != null) titleFont.dispose();
         if (subtitleFont != null) subtitleFont.dispose();
         if (boldFont != null) boldFont.dispose();

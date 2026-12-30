@@ -1,8 +1,8 @@
 {
   "name": "everywhere",
   "displayName": "Connect EveryWhere",
-  "description": "Use Connect EveryWhere: autonomous AI agent directly inside Visual Studio Code sidebar and editor",
-  "version": "1.3.4",
+  "description": "Use Connect EveryWhere: autonomous AI agent directly inside Visual Studio Code sidebar and editor. Passes the open folder to DSH as its Workspace and includes Live Coding (opens and animates files changed outside the editor).",
+  "version": "1.4.0",
   "icon": "assets/icon/icon.png",
   "publisher": "everson-junior",
   "license": "MIT",
@@ -126,6 +126,26 @@
         "title": "Configure Settings",
         "category": "Connect EveryWhere",
         "icon": "$(gear)"
+      },
+      {
+        "command": "liveCoding.toggle",
+        "title": "Live Coding: Ligar/Desligar"
+      },
+      {
+        "command": "liveCoding.skip",
+        "title": "Live Coding: Pular animação atual"
+      },
+      {
+        "command": "liveCoding.rebuildCache",
+        "title": "Live Coding: Recarregar estado dos arquivos"
+      },
+      {
+        "command": "liveCoding.dshConnect",
+        "title": "Live Coding: Conectar ao DeepSeek Harness"
+      },
+      {
+        "command": "liveCoding.dshSync",
+        "title": "Live Coding: Sincronizar pastas com o DeepSeek Harness"
       }
     ],
     "menus": {
@@ -177,52 +197,145 @@
         }
       ]
     },
-    "configuration": {
-      "title": "Connect EveryWhere",
-      "properties": {
-        "everywhere.dshPath": {
-          "type": "string",
-          "scope": "machine",
-          "default": "",
-          "description": "Custom command or path to harness executable (e.g. 'ewh', 'dsh', 'pnpm dsh', or '/path/to/bin.ts'). If empty, auto-detects from workspace or PATH."
-        },
-        "everywhere.projectPath": {
-          "type": "string",
-          "default": "",
-          "description": "Project directory used as the working directory when Connect EveryWhere starts. Empty uses the first open workspace folder."
-        },
-        "everywhere.port": {
-          "type": "number",
-          "default": 0,
-          "description": "Port for Connect EveryWhere Web server (0 for auto-assigned random port)."
-        },
-        "everywhere.profile": {
-          "type": "string",
-          "default": "web",
-          "description": "Harness profile to run (e.g. 'web')."
-        },
-        "everywhere.autoStart": {
-          "type": "boolean",
-          "default": true,
-          "description": "Automatically start the Connect EveryWhere runtime when VS Code opens or the view is revealed."
-        },
-        "everywhere.apiKey": {
-          "type": "string",
-          "default": "",
-          "description": "EveryWhere API Key. If blank, reads EVERYWHERE_API_KEY or DEEPSEEK_API_KEY from environment or .env."
-        },
-        "everywhere.baseUrl": {
-          "type": "string",
-          "default": "https://api.deepseek.com",
-          "description": "EveryWhere API Base URL."
+    "configuration": [
+      {
+        "title": "Connect EveryWhere",
+        "properties": {
+          "everywhere.dshPath": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "description": "Custom command or path to harness executable (e.g. 'ewh', 'dsh', 'pnpm dsh', or '/path/to/bin.ts'). If empty, auto-detects from workspace or PATH."
+          },
+          "everywhere.projectPath": {
+            "type": "string",
+            "default": "",
+            "description": "Project directory used as the working directory when Connect EveryWhere starts. Empty uses the first open workspace folder."
+          },
+          "everywhere.port": {
+            "type": "number",
+            "default": 0,
+            "description": "Port for Connect EveryWhere Web server (0 for auto-assigned random port)."
+          },
+          "everywhere.profile": {
+            "type": "string",
+            "default": "web",
+            "description": "Harness profile to run (e.g. 'web')."
+          },
+          "everywhere.autoStart": {
+            "type": "boolean",
+            "default": true,
+            "description": "Automatically start the Connect EveryWhere runtime when VS Code opens or the view is revealed."
+          },
+          "everywhere.apiKey": {
+            "type": "string",
+            "default": "",
+            "description": "EveryWhere API Key. If blank, reads EVERYWHERE_API_KEY or DEEPSEEK_API_KEY from environment or .env."
+          },
+          "everywhere.baseUrl": {
+            "type": "string",
+            "default": "https://api.deepseek.com",
+            "description": "EveryWhere API Base URL."
+          }
+        }
+      },
+      {
+        "title": "Live Coding",
+        "properties": {
+          "liveCoding.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Abre e anima arquivos alterados fora do VS Code."
+          },
+          "liveCoding.charsPerSecond": {
+            "type": "number",
+            "default": 600,
+            "minimum": 10,
+            "description": "Velocidade de digitação da animação (caracteres por segundo)."
+          },
+          "liveCoding.maxDurationPerFileMs": {
+            "type": "number",
+            "default": 5000,
+            "minimum": 0,
+            "description": "Duração máxima da animação por arquivo. Mudanças grandes são aceleradas para caber nesse tempo."
+          },
+          "liveCoding.highlightDurationMs": {
+            "type": "number",
+            "default": 3000,
+            "minimum": 0,
+            "description": "Tempo que o destaque das linhas alteradas permanece após a animação."
+          },
+          "liveCoding.followCursor": {
+            "type": "boolean",
+            "default": true,
+            "description": "Rola o editor para acompanhar o cursor da animação."
+          },
+          "liveCoding.preserveFocus": {
+            "type": "boolean",
+            "default": true,
+            "description": "Abre o arquivo sem tirar o foco do terminal/painel atual."
+          },
+          "liveCoding.openInPreview": {
+            "type": "boolean",
+            "default": false,
+            "description": "Abre os arquivos em aba de pré-visualização (substituída pelo próximo arquivo)."
+          },
+          "liveCoding.animateNewFiles": {
+            "type": "boolean",
+            "default": true,
+            "description": "Anima também arquivos recém-criados."
+          },
+          "liveCoding.maxFileSizeKB": {
+            "type": "number",
+            "default": 512,
+            "description": "Arquivos maiores que isso são ignorados."
+          },
+          "liveCoding.exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "node_modules",
+              ".git",
+              "dist",
+              "out",
+              "build",
+              ".next",
+              ".nuxt",
+              "coverage",
+              "target",
+              "bin",
+              "obj",
+              ".venv",
+              "venv",
+              "__pycache__",
+              ".vscode-test",
+              ".gradle",
+              ".idea",
+              ".vs",
+              ".metadata"
+            ],
+            "description": "Nomes de pastas ignoradas."
+          },
+          "liveCoding.dsh.syncWorkspace": {
+            "type": "boolean",
+            "default": true,
+            "description": "Registra automaticamente as pastas abertas no VS Code como workspaces do DeepSeek Harness."
+          },
+          "liveCoding.dsh.url": {
+            "type": "string",
+            "default": "http://127.0.0.1:3080",
+            "description": "Endereço do DeepSeek Harness (Web GUI)."
+          }
         }
       }
-    }
+    ]
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "package": "node scripts/package.mjs",
-    "test": "node --test tests/*.spec.mjs"
+    "test": "node --test tests/dshManager.spec.mjs tests/liveCoding/diff.test.js tests/liveCoding/dsh.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

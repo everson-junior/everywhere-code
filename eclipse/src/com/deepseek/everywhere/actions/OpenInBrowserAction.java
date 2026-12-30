@@ -2,6 +2,7 @@ package com.deepseek.everywhere.actions;
 
 import com.deepseek.everywhere.Activator;
 import com.deepseek.everywhere.service.DshManager;
+import com.deepseek.everywhere.service.DshUrls;
 import java.net.URL;
 import org.eclipse.jface.action.Action;
 import org.eclipse.ui.PlatformUI;
@@ -21,6 +22,7 @@ public class OpenInBrowserAction extends Action {
         if (urlStr == null || urlStr.isEmpty()) {
             urlStr = "http://127.0.0.1:3080";
         }
+        urlStr = DshUrls.withFolder(urlStr, DshManager.getInstance().resolveWorkspaceDirectory());
         try {
             IWorkbenchBrowserSupport browserSupport = PlatformUI.getWorkbench().getBrowserSupport();
             IWebBrowser browser = browserSupport.getExternalBrowser();

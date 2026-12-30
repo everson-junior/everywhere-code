@@ -48,6 +48,36 @@
             categoryId="com.deepseek.everywhere.commands.category"
             defaultHandler="com.deepseek.everywhere.handlers.RestartHarnessHandler">
       </command>
+      <command
+            id="com.deepseek.everywhere.liveCoding.toggle"
+            name="Ligar/Desligar Live Coding"
+            description="Abre e anima arquivos alterados fora do editor (agente do DSH, scripts, git)"
+            categoryId="com.deepseek.everywhere.commands.category"
+            defaultHandler="com.deepseek.everywhere.livecoding.LiveCodingHandlers$Toggle">
+      </command>
+      <command
+            id="com.deepseek.everywhere.liveCoding.status"
+            name="Live Coding (barra de status)"
+            categoryId="com.deepseek.everywhere.commands.category"
+            defaultHandler="com.deepseek.everywhere.livecoding.LiveCodingHandlers$Status">
+      </command>
+      <command
+            id="com.deepseek.everywhere.liveCoding.skip"
+            name="Live Coding: Pular animação"
+            categoryId="com.deepseek.everywhere.commands.category"
+            defaultHandler="com.deepseek.everywhere.livecoding.LiveCodingHandlers$Skip">
+      </command>
+      <command
+            id="com.deepseek.everywhere.liveCoding.rebuildCache"
+            name="Live Coding: Recarregar estado"
+            categoryId="com.deepseek.everywhere.commands.category"
+            defaultHandler="com.deepseek.everywhere.livecoding.LiveCodingHandlers$RebuildCache">
+      </command>
+   </extension>
+
+   <!-- Live Coding: inicia com o workbench -->
+   <extension point="org.eclipse.ui.startup">
+      <startup class="com.deepseek.everywhere.livecoding.LiveCodingStartup"/>
    </extension>
 
    <!-- Menus Extension -->
@@ -80,7 +110,34 @@
                   icon="icons/restart.png"
                   label="Reiniciar EveryWhere Harness">
             </command>
+            <separator name="liveCoding" visible="true">
+            </separator>
+            <command
+                  commandId="com.deepseek.everywhere.liveCoding.toggle"
+                  label="Ligar/Desligar Live Coding"
+                  style="toggle">
+            </command>
+            <command
+                  commandId="com.deepseek.everywhere.liveCoding.skip"
+                  label="Pular animação">
+            </command>
+            <command
+                  commandId="com.deepseek.everywhere.liveCoding.rebuildCache"
+                  label="Recarregar estado">
+            </command>
          </menu>
+      </menuContribution>
+
+      <!-- Live Coding: item na barra de status -->
+      <menuContribution locationURI="toolbar:org.eclipse.ui.trim.status">
+         <toolbar id="com.deepseek.everywhere.liveCoding.statusbar">
+            <command
+                  commandId="com.deepseek.everywhere.liveCoding.status"
+                  label="Live Coding"
+                  mode="FORCE_TEXT"
+                  tooltip="Live Coding: clique para ligar/desligar">
+            </command>
+         </toolbar>
       </menuContribution>
 
       <!-- Main Toolbar Icon -->

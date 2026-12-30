@@ -1,0 +1,5 @@
+# IDE workspace sync: the Client module opens the folder an embedding IDE names
+# (URL parameter `dsh-ide-folder` or a `dsh-ide/folder` message from the parent frame).
+- insert:
+    - id: dsh-ide-sync
+      name: '@local/dsh-ide-sync'

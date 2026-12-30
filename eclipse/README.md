@@ -221,6 +221,21 @@ Se preferir copiar manualmente o arquivo `.jar`:
 | **URL Base da API** | `https://api.deepseek.com` | Endpoint da API EveryWhere |
 | **Caminho customizado do executável** | `""` | Caminho personalizado para o binário `ewh` ou `dsh` caso não esteja no PATH |
 
+### Versão 1.4.0: pasta do projeto no DSH e Live Coding
+
+**Pasta do projeto como Workspace do DSH.** A view abre a página do DSH com o parâmetro `dsh-ide-folder=<pasta>`, onde a pasta é a mesma usada como diretório de trabalho do `dsh`: o projeto selecionado (Project/Package Explorer ou editor ativo), senão o primeiro projeto aberto, senão a raiz do workspace. Quando você seleciona outro projeto com a página aberta, a view avisa a página com `window.__dshIdeSetFolder(...)`, sem recarregar. O plugin `@local/dsh-ide-sync` instalado no perfil do DSH registra a pasta como Workspace e abre a última conversa dela.
+
+**Live Coding.** Quando um arquivo do projeto muda no disco por fora do editor (agente do DSH, scripts, git), o Eclipse abre o arquivo sem roubar o foco e revela o texto alterado com uma animação de digitação: o texto novo aparece aos poucos com fundo verde, as linhas alteradas ficam destacadas, um cursor `▌` acompanha a digitação e trechos apagados aparecem como `− N linhas removidas`. O documento nunca é modificado pela animação. Arquivos com alterações não salvas não são tocados (aparece um aviso na linha de status), e salvamentos feitos no próprio Eclipse não são animados.
+
+- Menu **Everywhere**: *Ligar/Desligar Live Coding*, *Pular animação* e *Recarregar estado* (relê a base de comparação do disco).
+- Barra de status: item **Live Coding: ligado/desligado** (clique para alternar).
+- Preferências (`Window ➔ Preferences ➔ Connect EveryWhere`, seção Live Coding): `enabled=true`, `charsPerSecond=600`, `maxDurationPerFileMs=5000`, `highlightDurationMs=3000`, `followCursor=true`, `preserveFocus=true`, `animateNewFiles=true`, `maxFileSizeKB=512` e a lista de pastas ignoradas (`node_modules`, `.git`, `dist`, `target`, `bin`, `.metadata` etc.).
+- O Live Coding inicia com o Eclipse (extensão `org.eclipse.ui.startup`). Se ele não reagir, confira se *Connect EveryWhere* está marcado em `Window ➔ Preferences ➔ General ➔ Startup and Shutdown`.
+
+**Instalar pelo arquivo p2.** Gere o repositório com `./mvnw -f reactor/pom.xml clean verify` (na pasta `eclipse`) ou use `dist/connect-everywhere-eclipse-1.4.0-p2.zip`. No Eclipse: `Help ➔ Install New Software... ➔ Add... ➔ Archive...`, escolha o zip, marque **Connect EveryWhere**, conclua o assistente e reinicie o Eclipse.
+
+Testes do porte do diff (`LineDiff`, mesmos casos de `vscode/tests/liveCoding/diff.test.js`, mais uma comparação direta com `diff.js` via Node): `powershell -File eclipse\test\run-tests.ps1` com `JAVA_HOME` apontando para um JDK 21.
+
 ### 🏛️ Estrutura do Código
 
 ```

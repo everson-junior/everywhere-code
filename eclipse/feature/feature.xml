@@ -2,11 +2,11 @@
 <feature
       id="com.deepseek.everywhere"
       label="Connect EveryWhere"
-      version="1.0.1.qualifier"
+      version="1.4.0.qualifier"
       provider-name="EveryWhere Harness">
 
    <description>
-      EveryWhere Harness integration for Eclipse IDE.
+      EveryWhere Harness integration for Eclipse IDE: embedded DSH page, the project folder synced as the DSH Workspace, and Live Coding (files changed outside the editor are opened and revealed with a typing animation).
    </description>
 
    <plugin

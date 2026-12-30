@@ -19,6 +19,9 @@ import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import org.cef.browser.CefBrowser
+import org.cef.browser.CefFrame
+import org.cef.handler.CefLoadHandlerAdapter
 import java.awt.*
 import javax.swing.*
 
@@ -119,6 +122,18 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
 
     private var jbCefBrowser: JBCefBrowser? = null
 
+    /** Pasta do projeto (caminho absoluto do SO) enviada à página do DSH. */
+    private fun ideFolder(): String? {
+        val basePath = project.basePath ?: return null
+        return try {
+            java.nio.file.Paths.get(basePath).toAbsolutePath().normalize().toString()
+        } catch (_: Exception) {
+            basePath
+        }
+    }
+
+    private fun dshUrl(url: String): String = DshIdeFolder.withFolder(url, ideFolder())
+
     companion object {
         private const val CARD_BROWSER = "BROWSER"
         private const val CARD_OVERLAY = "OVERLAY"
@@ -155,7 +170,7 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
                 jbCefBrowser?.let { browser ->
                     val url = DshManagerService.getInstance(project).activeUrl
                     if (!url.isNullOrBlank()) {
-                        browser.loadURL(url)
+                        browser.loadURL(dshUrl(url))
                     } else {
                         browser.cefBrowser.reload()
                     }
@@ -225,6 +240,14 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
         if (JBCefApp.isSupported()) {
             val browser = JBCefBrowser()
             jbCefBrowser = browser
+            // Contrato 2: depois de cada carga, avisa a página da pasta (além do parâmetro na URL).
+            browser.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
+                override fun onLoadEnd(cefBrowser: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
+                    val folder = ideFolder() ?: return
+                    if (frame == null || !frame.isMain) return
+                    cefBrowser?.executeJavaScript(DshIdeFolder.setFolderScript(folder), frame.url, 0)
+                }
+            }, browser.cefBrowser)
             contentCardPanel.add(browser.component, CARD_BROWSER)
         } else {
             val noJcefPanel = JPanel(GridBagLayout()).apply {
@@ -277,7 +300,7 @@ class EverywhereToolWindowPanel(private val project: Project) : SimpleToolWindow
                     statusLabel.foreground = JBColor(Color(46, 125, 50), Color(78, 201, 176))
 
                     if (!url.isNullOrEmpty()) {
-                        jbCefBrowser?.loadURL(url)
+                        jbCefBrowser?.loadURL(dshUrl(url))
                     }
                     overlayInstallBtn.isVisible = false
                     overlayStartBtn.isVisible = false

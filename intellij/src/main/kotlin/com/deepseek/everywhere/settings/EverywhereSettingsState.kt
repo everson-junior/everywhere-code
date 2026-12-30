@@ -18,6 +18,9 @@ class EverywhereSettingsState : PersistentStateComponent<EverywhereSettingsState
     var baseUrl: String = "https://api.deepseek.com"
     var customDshPath: String = ""
 
+    /** Live Coding (contrato 3 do UNIFIED.md): mesmos nomes e padrões das outras IDEs. */
+    var liveCoding: LiveCodingSettings = LiveCodingSettings()
+
     override fun getState(): EverywhereSettingsState = this
 
     override fun loadState(state: EverywhereSettingsState) {

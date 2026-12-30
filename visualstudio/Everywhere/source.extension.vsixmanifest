@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Id="Everywhere-DeepSeek-VSIX" Version="0.1.0" Language="en-US" Publisher="everson-junior" />
+    <Identity Id="Everywhere-DeepSeek-VSIX" Version="1.4.0.0" Language="en-US" Publisher="everson-junior" />
     <DisplayName>Connect EveryWhere</DisplayName>
-    <Description xml:space="preserve">Connect Visual Studio 2022 to the official EveryWhere Harness autonomous AI agent runtime. Full tool calling, autonomous workspace inspection and live reasoning in your IDE.</Description>
+    <Description xml:space="preserve">Connect Visual Studio to the official EveryWhere Harness autonomous AI agent runtime: full tool calling, autonomous workspace inspection and live reasoning in your IDE. Folder sync opens the Visual Studio solution or folder as the DSH Workspace. Live Coding opens files changed on disk by the agent (or any tool outside the editor) and reveals the changes with a typing animation.</Description>
     <MoreInfo>https://github.com/everson-junior/DeepSeek-Harness-Everywhere</MoreInfo>
     <Icon>Resources/Icon.png</Icon>
     <PreviewImage>Resources/Preview.png</PreviewImage>

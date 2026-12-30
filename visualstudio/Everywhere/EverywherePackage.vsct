@@ -24,6 +24,24 @@
           <ButtonText>EveryWhere Harness</ButtonText>
         </Strings>
       </Button>
+      <Button guid="guidEverywherePackageCmdSet" id="cmdidLiveCodingToggle" priority="0x0100" type="Button">
+        <Parent guid="guidEverywherePackageCmdSet" id="LiveCodingMenuGroup"/>
+        <Strings>
+          <ButtonText>Live Coding: Ligar/Desligar</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidEverywherePackageCmdSet" id="cmdidLiveCodingSkip" priority="0x0101" type="Button">
+        <Parent guid="guidEverywherePackageCmdSet" id="LiveCodingMenuGroup"/>
+        <Strings>
+          <ButtonText>Live Coding: Pular animação</ButtonText>
+        </Strings>
+      </Button>
+      <Button guid="guidEverywherePackageCmdSet" id="cmdidLiveCodingRebuild" priority="0x0102" type="Button">
+        <Parent guid="guidEverywherePackageCmdSet" id="LiveCodingMenuGroup"/>
+        <Strings>
+          <ButtonText>Live Coding: Recarregar estado</ButtonText>
+        </Strings>
+      </Button>
     </Buttons>
   </Commands>
 
@@ -34,6 +52,10 @@
       <IDSymbol name="EverywhereMenuGroup" value="0x1020" />
       <IDSymbol name="cmdidEverywhereToolWindowCommand" value="0x0100" />
       <IDSymbol name="cmdidEverywhereToolsMenuCommand" value="0x0101" />
+      <IDSymbol name="LiveCodingMenuGroup" value="0x1021" />
+      <IDSymbol name="cmdidLiveCodingToggle" value="0x0102" />
+      <IDSymbol name="cmdidLiveCodingSkip" value="0x0103" />
+      <IDSymbol name="cmdidLiveCodingRebuild" value="0x0104" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

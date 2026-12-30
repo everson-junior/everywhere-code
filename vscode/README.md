@@ -99,6 +99,19 @@ O **Everywhere** incorpora e gerencia o motor autêntico do Connect EveryWhere (
 - Permite configurar comando/caminho personalizado (ex: `ewh`, `dsh`, `pnpm dsh`).
 - Permite personalizar porta e parâmetros de inicialização.
 
+#### 4. Pasta do VS Code como Workspace do DSH
+- A extensão informa à página do DSH qual pasta está aberta: a configuração `everywhere.projectPath` ou, se vazia, a primeira pasta do workspace.
+- A pasta vai no parâmetro `dsh-ide-folder` da URL da página embutida. Quando as pastas do workspace ou `everywhere.projectPath` mudam, a extensão envia a nova pasta à página sem recarregar (`{ type: 'dsh-ide/folder', path }`) e também responde ao aviso `dsh-ide/ready` da página.
+- O plugin `@local/dsh-ide-sync`, instalado no perfil do DSH, registra essa pasta como Workspace e abre a conversa mais recente dela.
+
+#### 5. Live Coding
+- Quando um arquivo do projeto muda no disco fora do editor (o agente do DSH, scripts, git), o VS Code abre o arquivo sem tirar o foco e revela o texto alterado com uma animação de digitação. Linhas removidas aparecem como `− N linhas removidas`.
+- O buffer não é alterado: a animação usa só decorações. Arquivos com alterações não salvas não são tocados, e editar ou fechar o arquivo cancela a animação.
+- Antes era a extensão separada "Live Coding Reveal"; desinstale-a para não registrar os mesmos comandos duas vezes. As configurações `liveCoding.*` continuam valendo.
+- Comandos: `Live Coding: Ligar/Desligar`, `Live Coding: Pular animação atual`, `Live Coding: Recarregar estado dos arquivos`, `Live Coding: Conectar ao DeepSeek Harness` e `Live Coding: Sincronizar pastas com o DeepSeek Harness`. O item `Live Coding` na barra de status liga e desliga.
+- Com o DSH iniciado pelo Connect EveryWhere, o Live Coding usa o mesmo endereço e token, sem pedir o link.
+- Principais configurações: `liveCoding.enabled`, `liveCoding.charsPerSecond` (600), `liveCoding.maxDurationPerFileMs` (5000), `liveCoding.highlightDurationMs` (3000), `liveCoding.followCursor`, `liveCoding.preserveFocus`, `liveCoding.animateNewFiles`, `liveCoding.maxFileSizeKB` (512) e `liveCoding.exclude`.
+
 ### Configurações
 
 Abra as Configurações do VS Code (`Ctrl+,` ou `Cmd+,`) e pesquise por **EveryWhere**:
@@ -106,7 +119,7 @@ Abra as Configurações do VS Code (`Ctrl+,` ou `Cmd+,`) e pesquise por **EveryW
 | Configuração | Tipo | Padrão | Descrição |
 |---|---|---|---|
 | `everywhere.dshPath` | `string` | `""` | Comando ou caminho customizado para o executável (ex: `ewh`, `dsh`, `pnpm dsh`). Auto-detecta se vazio. |
-| `everywhere.projectPath` | `string` | `""` | Diretório de trabalho para o Connect EveryWhere. |
+| `everywhere.projectPath` | `string` | `""` | Diretório de trabalho para o Connect EveryWhere; também é a pasta enviada ao DSH como Workspace. |
 | `everywhere.port` | `number` | `0` | Porta do servidor web do Harness (0 atribui uma porta livre aleatória). |
 | `everywhere.profile` | `string` | `"web"` | Perfil a ser iniciado (ex: `web`). |
 | `everywhere.autoStart` | `boolean` | `true` | Inicializar automaticamente o runtime ao abrir a visualização. |

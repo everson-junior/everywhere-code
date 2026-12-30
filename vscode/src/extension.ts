@@ -2,8 +2,9 @@ import * as vscode from 'vscode'
 import { realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { extname, isAbsolute, relative, sep } from 'node:path'
-import { EveryWhereHarnessViewProvider, openHarnessInEditorTab } from './chatViewProvider.ts'
-import { DshProcessManager } from './dshManager.ts'
+import { EveryWhereHarnessViewProvider, notifyIdeFolderChanged, openHarnessInEditorTab } from './chatViewProvider.ts'
+import { DshProcessManager, loadLastSession } from './dshManager.ts'
+import * as liveCoding from './liveCoding/extension.js'
 import { ExtensionConfig, HarnessInfo } from './types.ts'
 
 /**
@@ -74,6 +75,44 @@ function updateStatusBar(item: vscode.StatusBarItem, info: HarnessInfo): void {
 }
 
 let dshManagerInstance: DshProcessManager | null = null
+let liveCodingStarted = false
+
+/**
+ * Starts Live Coding (embedded mode) and hands it the DSH address and token whenever
+ * Connect EveryWhere has DSH running, so it never has to ask the user for the link.
+ */
+function startLiveCoding(
+  context: vscode.ExtensionContext,
+  dshManager: DshProcessManager,
+  outputChannel: vscode.OutputChannel,
+): void {
+  try {
+    liveCoding.activate(context, { embedded: true })
+    liveCodingStarted = true
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error)
+    outputChannel.appendLine(`[Connect EveryWhere] Live Coding failed to start: ${message}`)
+    return
+  }
+
+  let lastPort: number | undefined
+  const onInfo = (info: HarnessInfo) => {
+    if (info.status !== 'running' || !info.port) {
+      lastPort = undefined
+      return
+    }
+    if (info.port === lastPort) return
+    lastPort = info.port
+    const saved = loadLastSession(context.globalStorageUri.fsPath)
+    const token = saved && saved.port === info.port && saved.token ? saved.token : undefined
+    liveCoding.useDshSession({ baseUrl: `http://127.0.0.1:${info.port}`, token }).catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error)
+      outputChannel.appendLine(`[Connect EveryWhere] Live Coding sync failed: ${message}`)
+    })
+  }
+  context.subscriptions.push(dshManager.onStatusChanged(onInfo))
+  onInfo(dshManager.info)
+}
 
 const RELOAD_PROMPTED_VERSION_KEY = 'everywhere.reloadPromptedVersion'
 
@@ -124,6 +163,8 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   })
 
+  startLiveCoding(context, dshManager, outputChannel)
+
   // Status Bar item
   const statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100)
   context.subscriptions.push(statusBarItem)
@@ -166,6 +207,12 @@ export function activate(context: vscode.ExtensionContext): void {
         dshManager.updateConfig(currentConfig)
         harnessViewProvider.updateConfig(currentConfig)
       }
+      if (e.affectsConfiguration('everywhere.projectPath')) {
+        notifyIdeFolderChanged()
+      }
+    }),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      notifyIdeFolderChanged()
     }),
   )
 
@@ -377,6 +424,10 @@ export function activate(context: vscode.ExtensionContext): void {
  * Extension deactivation hook.
  */
 export function deactivate(): void {
+  if (liveCodingStarted) {
+    liveCoding.deactivate()
+    liveCodingStarted = false
+  }
   if (dshManagerInstance) {
     dshManagerInstance.dispose()
     dshManagerInstance = null

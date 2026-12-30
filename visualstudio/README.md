@@ -113,3 +113,19 @@ Ela incorpora o runtime do **EveryWhere Harness (`ewh` / `dsh`)** em uma janela 
 | **API Key** | `""` | Chave da API EveryWhere (também aceita via `EVERYWHERE_API_KEY` / `DEEPSEEK_API_KEY`) |
 | **Base URL** | `https://api.deepseek.com` | Endpoint base da API EveryWhere |
 | **Custom DSH Path** | `""` | Caminho personalizado para o binário `ewh` / `dsh` se não estiver no PATH padrão |
+
+### 📂 Pasta do projeto como Workspace do DSH
+
+A extensão informa à página do DSH qual pasta está aberta no Visual Studio (a pasta da solution ou a pasta do *Open Folder*): adiciona `?dsh-ide-folder=<pasta>` à URL e, quando outra solution ou pasta é aberta, envia `{ "type": "dsh-ide/folder", "path": ... }` pelo WebView2 (também em resposta a `dsh-ide/ready`). O plugin `@local/dsh-ide-sync`, instalado no perfil do DSH, registra essa pasta como Workspace e abre a conversa mais recente dela.
+
+### ✨ Live Coding
+
+Quando um arquivo da pasta do projeto muda no disco por fora do editor (o agente do DSH, scripts, git), o Visual Studio abre o arquivo sem tirar o foco da janela atual e revela o texto alterado com uma animação de digitação: o trecho ainda não "digitado" fica invisível, o texto revelado ganha fundo verde, um cursor `▌` acompanha a digitação e trechos removidos aparecem como `− N linhas removidas` no fim da linha. O arquivo em si nunca é alterado pela animação.
+
+- Arquivos com alterações não salvas não são tocados (aparece um aviso na barra de status).
+- Saves feitos no próprio Visual Studio são ignorados; as pastas `bin`, `obj`, `.vs`, `node_modules`, `.git` etc. também.
+- Editar o documento ou fechar o editor cancela a animação.
+- Comandos em **Tools**: `Live Coding: Ligar/Desligar`, `Live Coding: Pular animação` e `Live Coding: Recarregar estado` (relê a base usada no diff).
+- Configurações em **Tools ➔ Options ➔ Everywhere ➔ Live Coding**: `enabled`, `charsPerSecond` (600), `maxDurationPerFileMs` (5000), `highlightDurationMs` (3000), `followCursor`, `preserveFocus`, `animateNewFiles`, `maxFileSizeKB` (512) e `exclude`.
+
+Os testes do diff ficam em `visualstudio/Everywhere.Tests` (`dotnet test visualstudio\Everywhere.Tests\Everywhere.Tests.csproj`).

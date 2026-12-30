@@ -1,0 +1,116 @@
+{
+  "version": "0.2.0",
+  "commands": [
+    {
+      "command": "liveCoding.toggle",
+      "title": "Live Coding: Ligar/Desligar"
+    },
+    {
+      "command": "liveCoding.skip",
+      "title": "Live Coding: Pular animação atual"
+    },
+    {
+      "command": "liveCoding.rebuildCache",
+      "title": "Live Coding: Recarregar estado dos arquivos"
+    },
+    {
+      "command": "liveCoding.dshConnect",
+      "title": "Live Coding: Conectar ao DeepSeek Harness"
+    },
+    {
+      "command": "liveCoding.dshSync",
+      "title": "Live Coding: Sincronizar pastas com o DeepSeek Harness"
+    }
+  ],
+  "configuration": {
+    "title": "Live Coding",
+    "properties": {
+      "liveCoding.enabled": {
+        "type": "boolean",
+        "default": true,
+        "description": "Abre e anima arquivos alterados fora do VS Code."
+      },
+      "liveCoding.charsPerSecond": {
+        "type": "number",
+        "default": 600,
+        "minimum": 10,
+        "description": "Velocidade de digitação da animação (caracteres por segundo)."
+      },
+      "liveCoding.maxDurationPerFileMs": {
+        "type": "number",
+        "default": 5000,
+        "minimum": 0,
+        "description": "Duração máxima da animação por arquivo. Mudanças grandes são aceleradas para caber nesse tempo."
+      },
+      "liveCoding.highlightDurationMs": {
+        "type": "number",
+        "default": 3000,
+        "minimum": 0,
+        "description": "Tempo que o destaque das linhas alteradas permanece após a animação."
+      },
+      "liveCoding.followCursor": {
+        "type": "boolean",
+        "default": true,
+        "description": "Rola o editor para acompanhar o cursor da animação."
+      },
+      "liveCoding.preserveFocus": {
+        "type": "boolean",
+        "default": true,
+        "description": "Abre o arquivo sem tirar o foco do terminal/painel atual."
+      },
+      "liveCoding.openInPreview": {
+        "type": "boolean",
+        "default": false,
+        "description": "Abre os arquivos em aba de pré-visualização (substituída pelo próximo arquivo)."
+      },
+      "liveCoding.animateNewFiles": {
+        "type": "boolean",
+        "default": true,
+        "description": "Anima também arquivos recém-criados."
+      },
+      "liveCoding.maxFileSizeKB": {
+        "type": "number",
+        "default": 512,
+        "description": "Arquivos maiores que isso são ignorados."
+      },
+      "liveCoding.exclude": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "default": [
+          "node_modules",
+          ".git",
+          "dist",
+          "out",
+          "build",
+          ".next",
+          ".nuxt",
+          "coverage",
+          "target",
+          "bin",
+          "obj",
+          ".venv",
+          "venv",
+          "__pycache__",
+          ".vscode-test",
+          ".gradle",
+          ".idea",
+          ".vs",
+          ".metadata"
+        ],
+        "description": "Nomes de pastas ignoradas."
+      },
+      "liveCoding.dsh.syncWorkspace": {
+        "type": "boolean",
+        "default": true,
+        "description": "Registra automaticamente as pastas abertas no VS Code como workspaces do DeepSeek Harness."
+      },
+      "liveCoding.dsh.url": {
+        "type": "string",
+        "default": "http://127.0.0.1:3080",
+        "description": "Endereço do DeepSeek Harness (Web GUI)."
+      }
+    }
+  }
+}

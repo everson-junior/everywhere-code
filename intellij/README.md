@@ -211,3 +211,18 @@ intellij/build/distributions/everywhere-intellij-1.2.6.zip
 | **EveryWhere API Key** | `""` | Chave da API EveryWhere (também aceita via variável `EVERYWHERE_API_KEY` / `DEEPSEEK_API_KEY`) |
 | **Base URL** | `https://api.deepseek.com` | Endpoint base da API EveryWhere |
 | **Custom DSH Path** | `""` | Caminho personalizado para o binário `ewh` / `dsh` se não estiver no PATH padrão |
+
+### ✨ Live Coding e pasta do projeto no DSH (1.4.0)
+
+**Pasta do projeto como Workspace do DSH.** Toda vez que a Tool Window carrega a página do DSH, a URL recebe `dsh-ide-folder=<pasta do projeto>` (o `project.basePath`, como caminho absoluto do sistema). Depois da carga, o plugin também chama `window.__dshIdeSetFolder(...)` na página. Com o plugin `@local/dsh-ide-sync` instalado no perfil do DSH, essa pasta é registrada como Workspace e a última conversa dele é aberta.
+
+**Live Coding.** Quando um arquivo do projeto muda no disco fora do editor (o agente do DSH, scripts, `git`), o IntelliJ abre o arquivo sem roubar o foco e revela o trecho alterado com uma animação de digitação: o texto novo aparece aos poucos com fundo de "inserido", um cursor `▌` acompanha a revelação e trechos apagados ganham a marca `− N linhas removidas`. O arquivo em si não é alterado pela animação.
+
+- Funciona com a IDE sem foco: o plugin observa a pasta do projeto por conta própria e atualiza o VFS/documento ao detectar a mudança.
+- Arquivos salvos pela própria IDE (nos últimos 2 s) não são animados.
+- Se o arquivo aberto tiver alterações não salvas, ele não é tocado (aparece um aviso na barra de status).
+- Editar o arquivo ou fechar a aba cancela a animação.
+- Comandos em `Tools` ➔ `Connect EveryWhere`: **Live Coding: Ligar/Desligar**, **Live Coding: Pular animação**, **Live Coding: Recarregar estado**. O item **Live Coding** na barra de status também liga/desliga com um clique.
+- Configurações em `Settings` ➔ `Tools` ➔ `Connect EveryWhere`, seção **Live Coding**: caracteres por segundo (600), duração máxima por arquivo (5000 ms), tempo de destaque depois da animação (3000 ms), acompanhar o cursor, não roubar o foco, animar arquivos novos, tamanho máximo de arquivo (512 KB) e pastas ignoradas (`node_modules`, `.git`, `build`, `.idea`...).
+
+**Instalar o pacote `.zip`:** gere com `gradlew.bat buildPlugin` (ou use `dist/connect-everywhere-intellij-1.4.0.zip` na raiz do repositório) e, no IntelliJ, vá em `Settings` ➔ `Plugins` ➔ ⚙ ➔ **Install Plugin from Disk...**, escolha o `.zip` e reinicie a IDE se for pedido.

@@ -67,19 +67,33 @@ namespace Everywhere.Services
             _outputPane?.Activate();
         }
 
+        /// <summary>
+        /// dsh-ide-sync: the folder open in Visual Studio, or null when no solution or folder is open.
+        /// A solution yields its directory; "Open Folder" mode reports the folder itself as FullName.
+        /// </summary>
+        public static string? ResolveIdeFolder()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            try
+            {
+                var dte = Package.GetGlobalService(typeof(DTE)) as DTE2;
+                var name = dte?.Solution?.FullName;
+                if (string.IsNullOrEmpty(name)) return null;
+                if (Directory.Exists(name)) return Path.GetFullPath(name).TrimEnd('\\', '/');
+                var dir = Path.GetDirectoryName(name);
+                return !string.IsNullOrEmpty(dir) && Directory.Exists(dir) ? dir : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public string ResolveWorkspaceDirectory()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var dte = Package.GetGlobalService(typeof(DTE)) as DTE2;
-            if (dte?.Solution != null && !string.IsNullOrEmpty(dte.Solution.FullName))
-            {
-                var dir = Path.GetDirectoryName(dte.Solution.FullName);
-                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
-                {
-                    return dir;
-                }
-            }
-            return Environment.CurrentDirectory;
+            var dir = ResolveIdeFolder();
+            return string.IsNullOrEmpty(dir) ? Environment.CurrentDirectory : dir!;
         }
 
         public string FindDshExecutable(string customPath)

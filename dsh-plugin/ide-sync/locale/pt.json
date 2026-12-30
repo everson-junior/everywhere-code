@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Sincronização com a IDE",
+    "description": "Quando uma IDE incorpora o DSH, abre a pasta do projeto da IDE como Workspace atual, para que o chat trabalhe nos mesmos arquivos que a IDE mostra.",
+    "detail": "docs/DETAIL.md"
+  }
+}

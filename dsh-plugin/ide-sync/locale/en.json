@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "IDE workspace sync",
+    "description": "When an IDE embeds DSH, opens the IDE's project folder as the current Workspace, so the chat works in the same files the IDE shows.",
+    "detail": "docs/DETAIL.md"
+  }
+}

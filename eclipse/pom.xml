@@ -7,17 +7,17 @@
     <parent>
         <groupId>com.deepseek.everywhere</groupId>
         <artifactId>everywhere-eclipse-build</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
+        <version>1.4.0-SNAPSHOT</version>
         <relativePath>reactor/pom.xml</relativePath>
     </parent>
 
     <groupId>com.deepseek.everywhere</groupId>
     <artifactId>com.deepseek.everywhere</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.4.0-SNAPSHOT</version>
     <packaging>eclipse-plugin</packaging>
 
     <name>Connect EveryWhere for Eclipse</name>
-    <description>Plugin para Eclipse IDE integrando o EveryWhere Harness runtime</description>
+    <description>Plugin para Eclipse IDE integrando o EveryWhere Harness runtime, com a pasta do projeto sincronizada como Workspace do DSH e Live Coding (arquivos alterados fora do editor abertos e animados)</description>
 
     <properties>
         <tycho.version>4.0.8</tycho.version>

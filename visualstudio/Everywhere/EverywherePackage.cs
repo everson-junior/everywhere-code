@@ -8,11 +8,12 @@ using Task = System.Threading.Tasks.Task;
 namespace Everywhere
 {
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
-    [InstalledProductRegistration("Connect EveryWhere", "Run official EveryWhere Harness autonomous AI agents directly inside Visual Studio 2022.", "0.1.0")]
+    [InstalledProductRegistration("Connect EveryWhere", "Run official EveryWhere Harness autonomous AI agents directly inside Visual Studio, with Live Coding and folder sync.", "1.4.0")]
     [Guid(EverywherePackage.PackageGuidString)]
     [ProvideMenuResource("Menus.ctmenu", 1)]
     [ProvideToolWindow(typeof(ToolWindows.EverywhereToolWindow), Style = VsDockStyle.Tabbed, Window = "34E76E81-EE4A-11D0-AE2E-00A0C90FFFC3")]
     [ProvideOptionPage(typeof(Options.EverywhereOptionPage), "Everywhere", "General", 0, 0, true)]
+    [ProvideOptionPage(typeof(Options.LiveCodingOptionPage), "Everywhere", "Live Coding", 0, 0, true)]
     [ProvideAutoLoad(UIContextGuids80.NoSolution, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideAutoLoad(UIContextGuids80.SolutionExists, PackageAutoLoadFlags.BackgroundLoad)]
     public sealed class EverywherePackage : AsyncPackage
@@ -28,12 +29,20 @@ namespace Everywhere
             Instance = this;
 
             await Commands.EverywhereCommands.InitializeAsync(this);
+            await Commands.LiveCodingCommands.InitializeAsync(this);
+            await LiveCoding.LiveCodingService.InitializeAsync(this);
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                if (ThreadHelper.CheckAccess())
+                {
+#pragma warning disable VSTHRD010 // CheckAccess acima garante a thread de UI
+                    LiveCoding.LiveCodingService.Instance?.Dispose();
+#pragma warning restore VSTHRD010
+                }
                 Services.DshManager.Instance.Dispose();
             }
             base.Dispose(disposing);

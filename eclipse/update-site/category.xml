@@ -4,6 +4,6 @@
         <category name="everywhere"/>
     </feature>
     <category-def name="everywhere" label="EveryWhere Harness">
-        <description>EveryWhere Harness integration for Eclipse IDE.</description>
+        <description>EveryWhere Harness integration for Eclipse IDE: DSH page, project folder sync and Live Coding.</description>
     </category-def>
 </site>

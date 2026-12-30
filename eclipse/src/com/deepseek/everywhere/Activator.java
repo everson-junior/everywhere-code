@@ -1,6 +1,8 @@
 package com.deepseek.everywhere;
 
+import com.deepseek.everywhere.livecoding.LiveCodingService;
 import com.deepseek.everywhere.service.DshManager;
+import com.deepseek.everywhere.service.WorkspaceFolderTracker;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 import org.osgi.framework.BundleContext;
@@ -26,6 +28,11 @@ public class Activator extends AbstractUIPlugin {
 
     @Override
     public void stop(BundleContext context) throws Exception {
+        try {
+            LiveCodingService.getInstance().stop();
+            WorkspaceFolderTracker.getInstance().uninstall();
+        } catch (Exception ignored) {
+        }
         try {
             DshManager.getInstance().stop(true);
         } catch (Exception ignored) {

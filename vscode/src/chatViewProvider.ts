@@ -3,12 +3,79 @@ import { DshProcessManager } from './dshManager.ts'
 import { ExtensionConfig, HarnessInfo } from './types.ts'
 
 /**
+ * Folder the IDE has open, passed to the DSH page (contract 2 in UNIFIED.md):
+ * the `everywhere.projectPath` setting when set, otherwise the first file workspace folder.
+ */
+export function resolveIdeFolder(): string | undefined {
+  const configured = vscode.workspace.getConfiguration('everywhere').get<string>('projectPath', '')
+  if (typeof configured === 'string' && configured.trim() !== '') return configured.trim()
+  const folder = (vscode.workspace.workspaceFolders ?? []).find((f) => f.uri.scheme === 'file')
+  return folder?.uri.fsPath
+}
+
+/** Adds (or replaces) `dsh-ide-folder=<folder>` in the DSH page URL. */
+export function withIdeFolder(url: string, folder: string | undefined): string {
+  if (!folder) return url
+  try {
+    const u = new URL(url)
+    u.searchParams.set('dsh-ide-folder', folder)
+    return u.href
+  } catch {
+    return url
+  }
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+/** JSON literal that is safe to embed inside an inline <script>. */
+function jsonForScript(value: unknown): string {
+  return JSON.stringify(value ?? null)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+}
+
+function originOf(url: string): string {
+  try {
+    return new URL(url).origin
+  } catch {
+    return '*'
+  }
+}
+
+/** Webviews that can show the DSH page; they receive folder changes. */
+const ideWebviews = new Set<vscode.Webview>()
+
+/**
+ * Sends the current IDE folder to every open DSH page. The webview script relays it to
+ * the iframe as `{ type: 'dsh-ide/folder', path }`.
+ */
+export function notifyIdeFolderChanged(): void {
+  const folder = resolveIdeFolder()
+  if (!folder) return
+  for (const webview of ideWebviews) {
+    void webview.postMessage({ type: 'dsh-ide/folder', path: folder }).then(undefined, () => undefined)
+  }
+}
+
+/**
  * Generates the HTML content for the Webview based on current Harness status.
  */
 function getHtmlForStatus(info: HarnessInfo, webview: vscode.Webview, extensionUri: vscode.Uri): string {
   const nonce = getNonce()
 
   if (info.status === 'running' && info.url) {
+    const folder = resolveIdeFolder()
+    const frameUrl = withIdeFolder(info.url, folder)
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,13 +99,30 @@ function getHtmlForStatus(info: HarnessInfo, webview: vscode.Webview, extensionU
   </style>
 </head>
 <body>
-  <iframe src="${info.url}" allow="clipboard-read; clipboard-write" sandbox="allow-forms allow-modals allow-popups allow-scripts allow-same-origin"></iframe>
+  <iframe id="dsh-frame" src="${escapeHtmlAttribute(frameUrl)}" allow="clipboard-read; clipboard-write" sandbox="allow-forms allow-modals allow-popups allow-scripts allow-same-origin"></iframe>
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
+    const frame = document.getElementById('dsh-frame');
+    const frameOrigin = ${jsonForScript(originOf(info.url))};
+    let ideFolder = ${jsonForScript(folder ?? null)};
+    const sendFolder = () => {
+      if (typeof ideFolder === 'string' && frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: 'dsh-ide/folder', path: ideFolder }, frameOrigin);
+      }
+    };
     window.addEventListener('message', (event) => {
       const data = event.data;
-      if (data?.type === 'dsh/open-external' && typeof data.url === 'string') vscode.postMessage({ command: 'openExternal', text: data.url });
-      if (data?.type === 'dsh/copy' && typeof data.text === 'string') vscode.postMessage({ command: 'copy', text: data.text });
+      if (frame && event.source === frame.contentWindow) {
+        if (data?.type === 'dsh/open-external' && typeof data.url === 'string') vscode.postMessage({ command: 'openExternal', text: data.url });
+        if (data?.type === 'dsh/copy' && typeof data.text === 'string') vscode.postMessage({ command: 'copy', text: data.text });
+        if (data?.type === 'dsh-ide/ready') sendFolder();
+        return;
+      }
+      // Message from the extension host: relay the IDE folder to the DSH page.
+      if (data?.type === 'dsh-ide/folder' && typeof data.path === 'string') {
+        ideFolder = data.path;
+        sendFolder();
+      }
     });
   </script>
 </body>
@@ -450,6 +534,11 @@ export class EveryWhereHarnessViewProvider implements vscode.WebviewViewProvider
     _token: vscode.CancellationToken,
   ): void {
     this.view = webviewView
+    ideWebviews.add(webviewView.webview)
+    webviewView.onDidDispose(() => {
+      ideWebviews.delete(webviewView.webview)
+      if (this.view === webviewView) this.view = undefined
+    })
 
     webviewView.webview.options = {
       enableScripts: true,
@@ -574,7 +663,11 @@ export function openHarnessInEditorTab(
   })
 
   const sub = dshManager.onStatusChanged(info => update(info))
-  panel.onDidDispose(() => sub.dispose())
+  ideWebviews.add(panel.webview)
+  panel.onDidDispose(() => {
+    sub.dispose()
+    ideWebviews.delete(panel.webview)
+  })
 
   update(dshManager.info)
 

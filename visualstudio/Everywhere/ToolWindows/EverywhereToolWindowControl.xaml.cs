@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -20,7 +22,95 @@ namespace Everywhere.ToolWindows
             if (File.Exists(icon)) BrandIcon.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri(icon));
             Loaded += EverywhereToolWindowControl_Loaded;
             DshManager.Instance.StatusChanged += DshManager_StatusChanged;
+            // dsh-ide-sync: tell the DSH page when another solution or folder is opened.
+            Community.VisualStudio.Toolkit.VS.Events.SolutionEvents.OnAfterOpenSolution += _ => PostIdeFolder();
+            Community.VisualStudio.Toolkit.VS.Events.SolutionEvents.OnAfterOpenFolder += _ => PostIdeFolder();
         }
+
+        // --- dsh-ide-sync: pass the Visual Studio folder to DSH ---
+        // The DSH plugin @local/dsh-ide-sync reads `?dsh-ide-folder=<folder>` when the page loads
+        // and `{ type: 'dsh-ide/folder', path }` WebView2 messages afterwards; it posts
+        // `{ type: 'dsh-ide/ready' }` when it starts listening.
+        private const string IdeFolderParam = "dsh-ide-folder";
+
+        private static string WithIdeFolder(string url)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var folder = DshManager.ResolveIdeFolder();
+            if (folder == null) return url;
+            try
+            {
+                var builder = new UriBuilder(url);
+                var query = builder.Query.TrimStart('?')
+                    .Split(new[] { '&' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Where(p => p != IdeFolderParam && !p.StartsWith(IdeFolderParam + "=", StringComparison.Ordinal))
+                    .Concat(new[] { IdeFolderParam + "=" + Uri.EscapeDataString(folder) });
+                builder.Query = string.Join("&", query);
+                return builder.Uri.AbsoluteUri;
+            }
+            catch
+            {
+                return url;
+            }
+        }
+
+        private void NavigateTo(string url)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            WebBrowser.Source = new Uri(WithIdeFolder(url));
+        }
+
+        private bool IsHarnessPage()
+        {
+            var active = DshManager.Instance.ActiveUrl;
+            var current = WebBrowser.CoreWebView2?.Source;
+            if (string.IsNullOrEmpty(active) || string.IsNullOrEmpty(current)) return false;
+            return Uri.TryCreate(active, UriKind.Absolute, out var a) && Uri.TryCreate(current, UriKind.Absolute, out var c)
+                && Uri.Compare(a, c, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
+        }
+
+        private void PostIdeFolder()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (!_isWebViewInitialized || WebBrowser.CoreWebView2 == null || !IsHarnessPage()) return;
+            var folder = DshManager.ResolveIdeFolder();
+            if (folder == null) return;
+            try
+            {
+                WebBrowser.CoreWebView2.PostWebMessageAsJson("{\"type\":\"dsh-ide/folder\",\"path\":" + JsonString(folder) + "}");
+            }
+            catch
+            {
+                // The page is navigating; it asks again with dsh-ide/ready once loaded.
+            }
+        }
+
+        private void WebBrowser_WebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            string json;
+            try { json = e.WebMessageAsJson; } catch { return; }
+            if (json != null && json.Contains("\"dsh-ide/ready\"")) PostIdeFolder();
+        }
+
+        private static string JsonString(string value)
+        {
+            var sb = new StringBuilder("\"");
+            foreach (var ch in value)
+            {
+                switch (ch)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    default:
+                        if (ch < 0x20) sb.Append("\\u").Append(((int)ch).ToString("x4"));
+                        else sb.Append(ch);
+                        break;
+                }
+            }
+            return sb.Append('"').ToString();
+        }
+        // --- end dsh-ide-sync ---
 
         private async void EverywhereToolWindowControl_Loaded(object sender, RoutedEventArgs e)
         {
@@ -56,6 +146,7 @@ namespace Everywhere.ToolWindows
                 WebBrowser.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 WebBrowser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
                 WebBrowser.CoreWebView2.Settings.IsScriptEnabled = true;
+                WebBrowser.CoreWebView2.WebMessageReceived += WebBrowser_WebMessageReceived;
 
                 _isWebViewInitialized = true;
             }
@@ -80,7 +171,7 @@ namespace Everywhere.ToolWindows
                     StartOverlay.Visibility = Visibility.Collapsed;
                     if (!string.IsNullOrEmpty(DshManager.Instance.ActiveUrl) && _isWebViewInitialized)
                     {
-                        WebBrowser.Source = new Uri(DshManager.Instance.ActiveUrl);
+                        NavigateTo(DshManager.Instance.ActiveUrl!);
                     }
                     break;
 
@@ -123,7 +214,7 @@ namespace Everywhere.ToolWindows
                 var url = await DshManager.Instance.StartAsync();
                 if (_isWebViewInitialized)
                 {
-                    WebBrowser.Source = new Uri(url);
+                    NavigateTo(url);
                 }
             }
             catch (Exception ex)
